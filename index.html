@@ -1,0 +1,68 @@
+<title>Leave Your Mark · Live</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0B0B0E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Instrument+Sans:wght@400;500;600&family=Space+Grotesk:wght@500&display=swap">
+<link rel="stylesheet" href="style.css">
+
+<div id="app" data-page="today">
+  <div class="field" aria-hidden="true">
+    <i style="left:calc(var(--u)*-100px);top:calc(var(--u)*80px);width:calc(var(--u)*600px);height:calc(var(--u)*600px);background:radial-gradient(closest-side,rgba(42,26,255,.35),rgba(42,26,255,0));filter:blur(30px)"></i>
+    <i style="left:calc(var(--u)*-90px);top:calc(var(--u)*40px);width:calc(var(--u)*340px);height:calc(var(--u)*340px);background:rgba(75,31,255,.6);filter:blur(40px)"></i>
+    <i style="left:calc(var(--u)*180px);top:calc(var(--u)*90px);width:calc(var(--u)*300px);height:calc(var(--u)*300px);background:rgba(255,111,181,.35);filter:blur(40px)"></i>
+    <i style="left:calc(var(--u)*-40px);top:calc(var(--u)*250px);width:calc(var(--u)*300px);height:calc(var(--u)*300px);background:rgba(174,237,226,.22);filter:blur(40px)"></i>
+    <i style="left:calc(var(--u)*200px);top:calc(var(--u)*300px);width:calc(var(--u)*260px);height:calc(var(--u)*260px);background:rgba(214,245,122,.2);filter:blur(40px)"></i>
+  </div>
+  
+
+  <main>
+    <section class="page" id="p-today" aria-label="Today">
+      <div class="orbs" id="orbs" title="Tap to drop a test dot"><canvas id="tcv"></canvas></div>
+      <div class="big">
+        <div class="num" id="tNum">1,248</div>
+        <p class="sub">people left their dot today</p>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="cnum"><span id="tTotem">42</span>%</div><div class="clab">of the totem coloured</div></div>
+        <div class="card"><div class="cnum">+<span id="tLast">36</span></div><div class="clab">in the last 10 min</div></div>
+      </div>
+    </section>
+
+    <section class="page" id="p-who" aria-label="Who is here">
+      <h1 class="rv" style="--d:0">Who is here</h1>
+      <p class="sub rv" style="--d:1" id="whoSub"></p>
+      <div class="stage rv" style="--d:2" id="stage" title="Tap to drop a test dot"></div>
+    </section>
+
+    <section class="page" id="p-live" aria-label="Just arrived">
+      <h1 class="rv" style="--d:0">Just arrived</h1>
+      <p class="sub rv" style="--d:1">Live from the sticker wall. Newest on top.</p>
+      <div class="trackbox" id="trackbox" aria-live="polite"><i class="tline"></i><div class="tdots" id="tdots"></div></div>
+    </section>
+  </main>
+
+  <nav>
+    <div class="tabs" role="tablist">
+      <span class="ind" id="ind"></span>
+      <button data-go="today">Today</button>
+      <button data-go="who">Who</button>
+      <button data-go="live">Live</button>
+    </div>
+    <button class="help" id="helpBtn" aria-label="How it works">?</button>
+  </nav>
+
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="How it works">
+    <div class="in">
+      <h2>From dot to data</h2>
+      <p>Every visitor sticks one dot on the wall in the colour of their profession. The cameras count the new dot, and a few seconds later it falls into this app.</p>
+      <div class="row"><i style="--c:var(--c0)"></i><i style="--c:var(--c1)"></i><i style="--c:var(--c2)"></i><i style="--c:var(--c3)"></i></div>
+      <p><b>Today</b> shows how many dots there are and how coloured the totem is. <b>Who</b> shows which professions are here. <b>Live</b> shows the newest dots.</p>
+      <p>It’s anonymous: we only count the colour of a dot, never who placed it.</p>
+      <p class="hint" style="margin-top:14px">Prototype: dots arrive on their own every few seconds. Tap the letters on Today or the chart on Who to drop a test dot.</p>
+      <button class="close" id="closeSheet">Got it</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
