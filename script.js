@@ -1,28 +1,18 @@
 (function(){
-const P=[
-  {n:'Architects',      c:'#7A5CFF',d:'#2A0FB8',ink:'#FFFFFF'},
-  {n:'Interior architects',c:'#D6F57A',d:'#7E9A2E',ink:'#0B0B0E'},
-  {n:'Designers',       c:'#AEEDE2',d:'#4E9C90',ink:'#0B0B0E'},
-  {n:'Students',        c:'#FF6FB5',d:'#A32D6B',ink:'#FFFFFF'}];
-const W8=[.38,.27,.21,.14];
+/* P = the colours/categories, filled from the Supabase table dot_counts (see "data" at the bottom) */
+const P=[];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const fmt=n=>n.toLocaleString('en-US');
 const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-const pick=()=>{let r=Math.random(),a=0;for(let i=0;i<4;i++){a+=W8[i];if(r<a)return i}return 0};
 
-const now=Date.now();
-const S={counts:[474,337,262,175],arrivals:[],trail:[[],[],[],[]],mini:[],feed:[],page:'today',style:'capsules',shown:1248};
-for(let k=0;k<36;k++)S.arrivals.push(now-Math.random()*590000);
-for(let i=0;i<4;i++)for(let k=0;k<5;k++)S.trail[i].push(1);
-for(let k=0;k<8;k++)S.mini.push(pick());
-[[1,0],[0,1],[3,1],[2,3],[0,4],[1,6],[2,7],[3,9]].forEach(([i,m])=>S.feed.push({i,t:new Date(now-m*60000)}));
-S.style='capsules'; // the chosen Who page
+// counts = what the screen shows (goes up when a falling dot lands), db = what the database says
+const S={counts:[],db:[],arrivals:[],feed:[],page:'today',style:'capsules',shown:0};
 
 const total=()=>S.counts.reduce((a,b)=>a+b,0);
-const share=i=>S.counts[i]/total()*100;
-const totem=()=>Math.min(100,Math.round(42+(total()-1248)*.03));
+const share=i=>{const t=total();return t?S.counts[i]/t*100:0};
+const totem=()=>LD.length?Math.round(LD.filter(d=>d.c!=null).length/LD.length*100):0; // share of the letter dots that are coloured
 const lastTen=()=>{const t=Date.now()-600000;S.arrivals=S.arrivals.filter(a=>a>t);return S.arrivals.length};
 
 /* ---------- header ---------- */
@@ -687,7 +677,8 @@ function ctrl(a,b){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-
 const CLK={t:0,last:0}; // own clock: never jumps (tab switch, slow frame)
 const drift=(d,now)=>{const dr=reduce?0:TODAY.DRIFT;return [Math.cos(now*d.w+d.ph)*dr,Math.sin(now*d.w*1.1+d.ph)*dr]};
 const sameCol=c=>{const o=[];LD.forEach((d,j)=>{if(d.c===c)o.push(j)});return o.length?o:LD.map((d,j)=>j)};
-function newFlyer(){const c=Math.random()<.45?null:Math.floor(Math.random()*4);const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];
+const randCol=()=>P.length&&Math.random()>=.45?Math.floor(Math.random()*P.length):null;
+function newFlyer(){const c=randCol();const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];
   return {c,st:'hang',t0:-rnd(0,6),dur:rnd(2,7),p:[s[0],s[1]],home:s,tr:[],ph:Math.random()*6.28,amp:1}}
 const FL=[];for(let k=0;k<TODAY.FLYERS;k++)FL.push(newFlyer());
 window.AW_TODAY={FL,get drop(){return dropToday}};
@@ -722,31 +713,41 @@ function trail(tr,col,alpha,w){ // a line that fades out towards its end
   for(let k=1;k<n;k++){cx2.globalAlpha=alpha*Math.pow(k/n,1.6);cx2.beginPath();cx2.moveTo(X(tr[k-1][0]),Y(tr[k-1][1]));cx2.lineTo(X(tr[k][0]),Y(tr[k][1]));cx2.stroke()}
   cx2.globalAlpha=1}
 const GREY='rgba(255,255,255,.42)';
+const col=i=>i!=null&&P[i]?P[i].c:GREY;
 function dot(x,y,r,col){cx2.fillStyle=col;cx2.beginPath();cx2.arc(x,y,r,0,6.283);cx2.fill()}
 function drawToday(t){
   const real=t/1000;if(!CLK.last)CLK.last=real;CLK.t+=Math.min(.05,Math.max(0,real-CLK.last));CLK.last=real;
   const now=CLK.t,u=T.u;cx2.setTransform(T.dpr,0,0,T.dpr,0,0);cx2.clearRect(0,0,T.W,T.H+T.EX);
   const r=TODAY.DOT*1.1*u/2;
   // trails first, dots on top
-  for(const f of FL){stepFlyer(f,now);trail(f.tr,f.c==null?'#FFFFFF':P[f.c].c,f.c==null?.32:.6,1*u)}
+  for(const f of FL){stepFlyer(f,now);trail(f.tr,P[f.c]?P[f.c].c:'#FFFFFF',P[f.c]?.6:.32,1*u)}
   for(const a of ARR){if(!a.done){const s=Math.min(1,(now-a.t0)/a.dur),e=smooth(s),dd=drift(LD[a.j],now);const q=bez(a.a,a.cp,a.b,e);a.p=[q[0]+dd[0]*e,q[1]+dd[1]*e];a.tr.push(a.p.slice());if(a.tr.length>40)a.tr.shift();
-      if(s>=1){a.done=true;const d=LD[a.j];d.c=a.i;d.pop=1;commit(a.i)}}
+      if(s>=1){a.done=true;const d=LD[a.j];d.c=a.i;d.pop=1;commit(a.i,true)}}
     else{a.tr.shift();a.tr.shift()}
-    trail(a.tr,P[a.i].c,.9,1.6*u)}
+    trail(a.tr,col(a.i),.9,1.6*u)}
   for(let k=ARR.length-1;k>=0;k--)if(ARR[k].done&&ARR[k].tr.length<2)ARR.splice(k,1);
   // the letters
-  for(const d of LD){d.pop*=.93;const dd=drift(d,now);dot(X(d.x+dd[0]),Y(d.y+dd[1]),r*(1+d.pop*.35),d.c==null?GREY:P[d.c].c)}
+  for(const d of LD){d.pop*=.93;const dd=drift(d,now);dot(X(d.x+dd[0]),Y(d.y+dd[1]),r*(1+d.pop*.35),col(d.c))}
   // flying dots and arriving stickers (same size as the letter dots)
-  for(const f of FL){if(f.st==='rest')continue;dot(X(f.p[0]),Y(f.p[1]),r,f.c==null?GREY:P[f.c].c)}
-  for(const a of ARR)if(!a.done)dot(X(a.p[0]),Y(a.p[1]),r,P[a.i].c)
+  for(const f of FL){if(f.st==='rest')continue;dot(X(f.p[0]),Y(f.p[1]),r,col(f.c))}
+  for(const a of ARR)if(!a.done)dot(X(a.p[0]),Y(a.p[1]),r,col(a.i))
 }
 function dropToday(i){ // a new sticker flies in from above the screen and colours a grey letter dot
   const grey=LD.map((d,j)=>d.c==null&&!ARR.some(a=>a.j===j)&&!FL.some(f=>f.st!=='hang'&&f.j===j)?j:-1).filter(j=>j>=0);if(!grey.length){commit(i);return}
   const j=grey[Math.floor(Math.random()*grey.length)],b=[LD[j].x,LD[j].y],top=470-(T.H/(T.u*(T.k||1)))-20,a=[rnd(60,330),top];
   ARR.push({i,j,a,b,cp:ctrl(a,b),t0:CLK.t,dur:2.2,tr:[]});
 }
-orbBox.addEventListener('click',()=>addDot());
-let tPrev=performance.now();
+// colour the letter dots to match the database counts (one letter dot per sticker, until the letters are full)
+function paintLetters(){
+  LD.forEach(d=>{d.c=null;d.pop=0});
+  const tot=total(),n=Math.min(LD.length,tot);if(!n)return;
+  const want=S.counts.map(c=>c/tot*n),take=want.map(Math.floor);
+  let left=n-take.reduce((a,b)=>a+b,0);
+  want.map((w,i)=>[w-take[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){take[i]++;left--}});
+  const idx=LD.map((d,j)=>j).sort(()=>Math.random()-.5);let k=0;
+  take.forEach((t,i)=>{for(let q=0;q<t;q++)LD[idx[k++]].c=i});
+}
+function colourGrey(i){const grey=LD.filter(d=>d.c==null);if(grey.length){const d=grey[Math.floor(Math.random()*grey.length)];d.c=i;d.pop=1}}
 function tick(t){if(S.page==='today'&&!document.hidden&&T.W)drawToday(t);requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 function countTo(el,from,to){
@@ -765,7 +766,8 @@ function renderToday(instant){
 /* ---------- WHO ---------- */
 const stage=$('#stage');let W=null;
 const SUB={capsules:'Leave your mark. From dot to data.',beams:'Light rises from the floor. Dots fall in.'};
-const CX=[63,151,239,327]; // column centres in the Figma frame
+// columns: Figma had 4 columns 88 px apart (centres 63..327); spread any number of colours over the same width
+const COL=()=>{const n=Math.max(1,P.length),sp=352/n;return {sp,cx:P.map((p,i)=>19+sp*(i+.5)),f:Math.min(1.15,(sp-6)/82)}};
 function el(cls,css){const e=document.createElement('div');e.className=cls;if(css)e.style.cssText=css;stage.appendChild(e);return e}
 // map Figma frame coordinates (y 190..740) onto the stage
 function M(){const u=parseFloat(app.style.getPropertyValue('--u'))||1,r=stage.getBoundingClientRect(),ar=app.getBoundingClientRect();
@@ -778,45 +780,54 @@ function renderWho(){
   P.forEach((p,i)=>{const c={};const v=`--c:${p.c};--ink:${p.ink}`;
     if(S.style==='capsules'){
       c.trk=el('w-trk');c.dots=[0,1,2,3,4].map(()=>el('w-dot',v));
-      c.cap=el('w-cap',v);c.cap.innerHTML=`<span class="pct"></span><span class="nm">${p.n.replace('Interior ','Interior<br>')}</span>`;
+      c.cap=el('w-cap',v);c.cap.innerHTML='<span class="pct"></span><span class="nm"></span>';c.cap.lastChild.textContent=p.n;
     }else{
       c.glow=el('w-bglow',v);c.core=el('w-bcore',v);c.line=el('w-bline');c.refl=el('w-refl',v);c.pct=el('w-bpct');c.nm=el('w-bnm');c.nm.textContent=p.n;
     }
     W.cols.push(c)});
   layoutWho();
 }
-function capH(i){return share(i)/38*400} // Figma: 38% = 400 px
-function beamH(i){return share(i)/38*330} // Figma: 38% = 330 px
+// Figma: 38% = 400 px (capsule) / 330 px (beam). The biggest share never goes past that height,
+// and every capsule keeps a minimum height so its name stays readable when there are few dots.
+const maxRef=()=>Math.max(38,...P.map((p,i)=>share(i)));
+function capH(i){const MIN=120;return MIN+share(i)/maxRef()*(400-MIN)}
+function beamH(i){return share(i)/maxRef()*330}
+// font size (px) at which the longest word of a name fits on one line, never above max
+const mctx=document.createElement('canvas').getContext('2d');
+function fitWord(txt,width,max){mctx.font=`500 ${max}px "Instrument Sans"`;
+  const w=Math.max(1,...txt.split(/\s+/).map(s=>mctx.measureText(s).width));return Math.max(7,Math.min(max,max*width/w*.97))}
+document.fonts&&document.fonts.ready.then(()=>{if(S.page==='who')layoutWho()});
 function px(e,x,y,w,h){e.style.left=x+'px';e.style.top=y+'px';if(w!=null)e.style.width=w+'px';if(h!=null)e.style.height=h+'px'}
 function layoutWho(){
-  if(!W||W.style!==S.style)return;const m=M(),u=m.u,sy=m.sy;
-  W.cols.forEach((c,i)=>{const pct=Math.round(share(i))+'%';
+  if(!W||W.style!==S.style)return;const m=M(),u=m.u,sy=m.sy,{sp,cx,f}=COL(),cw=sp-6;
+  W.cols.forEach((c,i)=>{const pct=Math.round(share(i))+'%',CXi=cx[i];
     if(S.style==='capsules'){
       const top=720-capH(i);
-      px(c.cap,m.X(CX[i]-41),m.Y(top),82*u,(720-top)*sy);
-      const p=c.cap.firstChild,n=c.cap.lastChild;p.textContent=pct;p.style.top=18*sy+'px';p.style.fontSize=36*u+'px';n.style.top=62*sy+'px';n.style.fontSize=11*u+'px';
-      px(c.trk,m.X(CX[i]-1),m.Y(200),null,Math.max(0,(top-6-200)*sy));
-      c.dots.forEach((d,k)=>{const y=top-30-k*34;px(d,m.X(CX[i]-3),m.Y(y),6*u,6*u);d.style.opacity=y<205?0:(.55-k*.1).toFixed(2)});
+      px(c.cap,m.X(CXi-cw/2),m.Y(top),cw*u,(720-top)*sy);
+      const p=c.cap.firstChild,n=c.cap.lastChild;p.textContent=pct;p.style.top=18*sy+'px';p.style.fontSize=36*f*u+'px';
+      n.style.top=(18+50*f)*sy+'px';n.style.left=8*u+'px';n.style.width=(cw-16)*u+'px';n.style.fontSize=fitWord(n.textContent,(cw-16)*u,10.5*u)+'px';
+      px(c.trk,m.X(CXi-1),m.Y(200),null,Math.max(0,(top-6-200)*sy));
+      c.dots.forEach((d,k)=>{const y=top-30-k*34;px(d,m.X(CXi-3),m.Y(y),6*u,6*u);d.style.opacity=y<205?0:(.55-k*.1).toFixed(2)});
     }else{
-      const F=610,h=beamH(i),top=F-h;
-      px(c.glow,m.X(CX[i]-44),m.Y(top),88*u,h*sy);px(c.core,m.X(CX[i]-28),m.Y(top),56*u,h*sy);
-      px(c.line,m.X(CX[i]-1),m.Y(top-70),null,(h+70)*sy);px(c.refl,m.X(CX[i]-28),m.Y(F+1),56*u,64*sy);
-      c.pct.textContent=pct;c.pct.style.fontSize=30*u+'px';px(c.pct,m.X(CX[i]),m.Y(top-52));
-      c.nm.style.fontSize=10*u+'px';px(c.nm,m.X(CX[i]),m.Y(F+74));
+      const F=610,h=beamH(i),top=F-h,gw=sp,bw=sp*56/88;
+      px(c.glow,m.X(CXi-gw/2),m.Y(top),gw*u,h*sy);px(c.core,m.X(CXi-bw/2),m.Y(top),bw*u,h*sy);
+      px(c.line,m.X(CXi-1),m.Y(top-70),null,(h+70)*sy);px(c.refl,m.X(CXi-bw/2),m.Y(F+1),bw*u,64*sy);
+      c.pct.textContent=pct;c.pct.style.fontSize=30*f*u+'px';px(c.pct,m.X(CXi),m.Y(top-52));
+      c.nm.style.fontSize=10*u+'px';c.nm.style.width=(sp-4)*u+'px';px(c.nm,m.X(CXi),m.Y(F+74));
     }});
   if(S.style==='beams'){px(W.fg,m.X(-60),m.Y(570),510*u,80*sy);px(W.fl,m.X(0),m.Y(610),390*u,1)}
 }
 function dropWho(i){
-  if(!W){commit(i);return}const m=M(),u=m.u,c=W.cols[i],x=m.X(CX[i]);
+  if(!W||!W.cols[i]){commit(i);return}const m=M(),u=m.u,c=W.cols[i],{sp,cx,f}=COL(),x=m.X(cx[i]);
   if(S.style==='capsules'){
     // falls and bounces on top of its capsule
-    const size=48*u,y1=m.Y(720-capH(i))-size/2;
+    const size=48*Math.min(1,f)*u,y1=m.Y(720-capH(i))-size/2;
     // bounces twice; on the 3rd touch it doesn't stop but drops straight down behind the capsule
     fall(stage,{x,y0:-60,y1,color:P[i].c,size,bounces:2,rest:.5,minV:0,through:true,
       onLand:()=>{c.cap.classList.remove('bulge');void c.cap.offsetWidth;c.cap.classList.add('bulge');commit(i)}});
   }else{
     // falls into the beam, then pinballs left and right between the beam walls while sinking, and vanishes under the floor
-    const size=44*u,top=m.Y(610-beamH(i)),floor=m.Y(610),half=28*u;
+    const size=44*Math.min(1,f)*u,top=m.Y(610-beamH(i)),floor=m.Y(610),half=sp*28/88*u;
     fall(stage,{x,y0:-60,y1:top,color:P[i].c,size,bounces:0,
       onDone:e=>{[c.glow,c.core].forEach(z=>{z.classList.add('flash');setTimeout(()=>z.classList.remove('flash'),500)});commit(i);
         if(!e)return;beamRide(e,{x,y:top,size,small:20*u,left:x-half,right:x+half,floor})}});
@@ -841,41 +852,100 @@ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.style=b.dat
   document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.style===S.style));if(S.page==='who')renderWho()});
 
 /* ---------- LIVE: the track ---------- */
-const tbox=$('#trackbox'),tdots=$('#tdots');const NM1=['Architect','Interior architect','Designer','Student'];
+const tbox=$('#trackbox'),tdots=$('#tdots');
+const empty=document.createElement('p');empty.className='tempty';empty.textContent='Waiting for the first dot…';tbox.appendChild(empty);
 let titems=[];
 function trackY(k){const u=T.u||parseFloat(app.style.getPropertyValue('--u'))||1;return k===0?80*u:(164+(k-1)*60)*u} // Figma: newest at 276, the others every 60 px
+function titem(f,cls){const el=document.createElement('div');el.className=cls;el.style.setProperty('--c',f.p.c);
+  el.innerHTML='<i class="td"></i><div class="tt"><div class="tn"></div><div class="tm"></div></div>';el.querySelector('.tn').textContent=f.p.n;tbox.appendChild(el);return el}
 function renderTrack(isNew){
   const list=S.feed.slice(0,9);
-  if(isNew){const f=list[0],el=document.createElement('div');el.className='titem drop';el.style.setProperty('--c',P[f.i].c);
-    el.innerHTML=`<i class="td"></i><div class="tt"><div class="tn">${NM1[f.i]}</div><div class="tm"></div></div>`;tbox.appendChild(el);titems.unshift(el);setTimeout(()=>el.classList.remove('drop'),1000)}
-  else{titems.forEach(e=>e.remove());titems=list.map(f=>{const el=document.createElement('div');el.className='titem';el.style.setProperty('--c',P[f.i].c);
-    el.innerHTML=`<i class="td"></i><div class="tt"><div class="tn">${NM1[f.i]}</div><div class="tm"></div></div>`;tbox.appendChild(el);return el})}
+  empty.hidden=list.length>0;
+  if(!list.length){titems.forEach(e=>e.remove());titems=[];tdots.innerHTML='';return}
+  if(isNew){const el=titem(list[0],'titem drop');titems.unshift(el);setTimeout(()=>el.classList.remove('drop'),1000)}
+  else{titems.forEach(e=>e.remove());titems=list.map(f=>titem(f,'titem'))}
   while(titems.length>9)titems.pop().remove();
   titems.forEach((el,k)=>{const f=list[k];el.classList.toggle('first',k===0);el.style.transform=`translateY(${trackY(k)}px)`;el.style.opacity=k===0?1:Math.max(.35,.95-k*.08);
     el.querySelector('.tm').textContent=(k===0?'just now · ':'')+hhmm(f.t)});
-  const c=P[list[0].i].c,u=T.u||1;tdots.innerHTML=[0,1,2].map(k=>`<i style="--c:${c};top:${(10+k*22)*u}px;opacity:${(.25+k*.15).toFixed(2)}"></i>`).join('');
+  const c=list[0].p.c,u=T.u||1;tdots.innerHTML=[0,1,2].map(k=>`<i style="--c:${c};top:${(10+k*22)*u}px;opacity:${(.25+k*.15).toFixed(2)}"></i>`).join('');
 }
 function renderFeed(){renderTrack(false)}
 
 /* ---------- data ---------- */
-function commit(i){
+// a dot has landed on screen: count it, colour a letter dot (if the Today animation didn't already) and add it to the Live feed
+function commit(i,coloured){
+  if(!(S.counts[i]<S.db[i]))return; // never show more than the database has (e.g. a dot still falling after a reset)
   S.counts[i]++;S.arrivals.push(Date.now());
-  S.trail[i].unshift(1);S.trail[i]=S.trail[i].slice(0,5);
-  S.mini.push(i);S.mini=S.mini.slice(-8);
-  const f={i,t:new Date()};S.feed.unshift(f);S.feed=S.feed.slice(0,30);
+  if(!coloured)colourGrey(i);
+  S.feed.unshift({p:P[i],t:new Date()});S.feed=S.feed.slice(0,30);
   renderTrack(S.page==='live');
   renderToday(true);
   if(S.page==='who')layoutWho();
   header();
 }
+// play the falling-dot animation of the current page for colour i (it calls commit when it lands)
 function addDot(i){
-  if(i==null)i=pick();
   if(S.page==='who')dropWho(i);
-  else if(S.page==='today'&&!reduce&&!document.hidden)dropToday(i);
-  else{const grey=LD.filter(d=>d.c==null);if(grey.length)grey[Math.floor(Math.random()*grey.length)].c=i;commit(i)}
+  else if(S.page==='today'&&!reduce&&!document.hidden&&T.W)dropToday(i);
+  else commit(i);
 }
-stage.addEventListener('click',()=>addDot());
-(function loop(){setTimeout(()=>{addDot();loop()},5000+Math.random()*6000)})();
+// new dots from the database drop in one by one; if a lot arrive at once, only the last few are animated
+const Q=[];let qBusy=false;
+function queue(i,n){
+  for(let k=0;k<n;k++)Q.push(i);
+  while(Q.length>12)commit(Q.shift());
+  if(!qBusy)nextDrop();
+}
+function nextDrop(){
+  if(!Q.length){qBusy=false;return}
+  qBusy=true;addDot(Q.shift());
+  setTimeout(nextDrop,document.hidden?0:700);
+}
+
+const inkFor=hex=>{const h=hex.replace('#','');const [r,g,b]=[0,2,4].map(k=>parseInt(h.substr(k,2),16)/255);return .2126*r+.7152*g+.0722*b>.5?'#0B0B0E':'#FFFFFF'};
+const nice=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
+let lastSig='';
+function apply(rows){
+  rows=rows.filter(r=>r&&/^#[0-9a-f]{6}$/i.test(r.hex||''));
+  const sig=rows.map(r=>[r.id,r.hex,r.category,r.color].join('|')).join(';');
+  if(sig!==lastSig){ // first load, or a colour/category was added or changed: rebuild everything
+    lastSig=sig;
+    P.length=0;rows.forEach(r=>P.push({id:r.id,n:r.category||nice(r.color)||'Unknown',c:r.hex,ink:inkFor(r.hex)}));
+    S.db=rows.map(r=>r.count||0);S.counts=S.db.slice();
+    Q.length=0;ARR.length=0;S.feed=S.feed.filter(f=>P.some(p=>p.id===f.p.id));
+    FL.forEach(f=>f.c=randCol());
+    $('#sheetRow').innerHTML=P.map(p=>`<i style="--c:${p.c}"></i>`).join('');
+    paintLetters();renderToday(true);renderTrack(false);if(S.page==='who')renderWho();header();
+    return;
+  }
+  let reset=false;
+  rows.forEach((r,i)=>{const n=r.count||0,d=n-S.db[i];S.db[i]=n;
+    if(d>0)queue(i,d);else if(d<0)reset=true});
+  if(reset){ // a count went down (e.g. the table was reset): jump straight to the database numbers
+    Q.length=0;S.counts=S.db.slice();paintLetters();renderToday(true);if(S.page==='who')layoutWho();header();
+  }
+}
+
+let sb=null,reqSeq=0,doneSeq=0;
+async function load(){
+  const seq=++reqSeq;
+  try{
+    const {data,error}=await sb.from('dot_counts').select('id,color,hex,category,count').order('id');
+    if(error)throw error;
+    if(seq<doneSeq)return; // an older answer that arrived late
+    doneSeq=seq;apply(data||[]);
+  }catch(e){console.warn('[dot_counts] could not load',e);if(!P.length)empty.textContent='Can’t reach the database right now.'}
+}
+function connect(){
+  const cfg=typeof SUPABASE!=='undefined'?SUPABASE:null;
+  if(!cfg||!window.supabase){console.error('Supabase is not set up: add supabase.local.js (copy supabase.example.js)');empty.textContent='Database not connected.';return}
+  sb=window.supabase.createClient(cfg.url,cfg.anonKey);
+  load();
+  // live: reload as soon as the table changes (needs Realtime switched on for dot_counts in Supabase)
+  sb.channel('dot_counts').on('postgres_changes',{event:'*',schema:'public',table:'dot_counts'},load).subscribe();
+  setInterval(load,5000); // safety net in case Realtime is off or the connection drops
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}
 
 function setU(){app.style.setProperty('--u',Math.min(app.clientWidth/390,app.clientHeight/844*1.08).toFixed(4))}
 setU();
@@ -883,4 +953,6 @@ addEventListener('resize',()=>{setU();layoutOrbs();if(S.page==='who')layoutWho()
 renderFeed();renderToday(true);
 go(location.hash.slice(1)||'today');
 layoutOrbs();
+paintLetters(); // all letters grey until the database answers
+connect();
 })();
