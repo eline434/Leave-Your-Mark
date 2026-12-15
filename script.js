@@ -13,6 +13,7 @@ const S={counts:[],db:[],arrivals:[],feed:[],page:'today',style:'capsules',shown
 const total=()=>S.counts.reduce((a,b)=>a+b,0);
 const share=i=>{const t=total();return t?S.counts[i]/t*100:0};
 const totem=()=>LD.length?Math.round(LD.filter(d=>d.c!=null).length/LD.length*100):0; // share of the letter dots that are coloured
+const pctText=i=>total()?Math.round(share(i))+'%':'–'; // no percentage before the first sticker
 const lastTen=()=>{const t=Date.now()-600000;S.arrivals=S.arrivals.filter(a=>a>t);return S.arrivals.length};
 
 /* ---------- header ---------- */
@@ -114,7 +115,7 @@ function glyphDots(ch,key){
     g.beginPath();g.arc(cx,cy,Ro,a0,a0+.24*Math.PI-2*Math.PI,true);g.stroke();
     g.beginPath();g.moveTo(xs,cy-ri-w/2);g.lineTo(xs,cy+ri*.35);g.stroke();
     g.lineCap='round';g.beginPath();g.moveTo(xs,cy+ri*.35);g.bezierCurveTo(xs,cy+ri*1.05,cx+Ro*.9,cy+Ro*.62,cx+Ro*Math.cos(a0),cy+Ro*Math.sin(a0));g.stroke();
-  }else{g.fillStyle='#fff';g.font='bold 280px "Helvetica Neue",Helvetica,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,S/2,S/2)}
+  }else{g.fillStyle='#fff';g.font='bold 280px "helvetica-lt-pro","Helvetica Neue",Helvetica,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,S/2,S/2)}
   const d=g.getImageData(0,0,S,S).data,ink=(x,y)=>d[((y|0)*S+(x|0))*4+3]>140;
   let x0=S,y0=S,x1=0,y1=0;for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(ink(x,y)){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   const [bu0,bv0,bu1,bv1]=BOX[key],map=FACE[key];
@@ -171,6 +172,8 @@ const randCol=()=>P.length&&Math.random()>=.45?Math.floor(Math.random()*P.length
 let spotN=0;function newFlyer(){const c=randCol();const s=SPOTS[spotN++%Math.max(1,SPOTS.length)];
   return {c,st:'free',p:[s[0],s[1]],v:[0,0],tgt:s,home:s,arr:-rnd(0,3),rest:rnd(...TODAY.REST),tr:[],ph:Math.random()*6.28,line:Math.random()<ROUTE.SHARE}}
 const FL=[];for(let k=0;k<SPOTS.length;k++)FL.push(newFlyer());
+try{document.fonts.load('700 100px "helvetica-lt-pro"').then(f=>{if(!f.length)return;   // the kit's Helvetica arrived: rebuild the A and W in it
+  buildLetters();makeSpots();spotN=0;FL.forEach((f,k)=>FL[k]=newFlyer());ARR.splice(0).forEach(a=>{if(!a.done)commit(a.i)});layoutOrbs()})}catch(e){}
 window.AW_TODAY={FL,get drop(){return dropToday}};
 const ARR=[]; // stickers arriving right now (a coloured dot that flies in and colours a grey letter dot)
 function layoutOrbs(){ // canvas size + mapping from the Figma frame
@@ -269,7 +272,7 @@ function renderToday(instant){
 
 /* ---------- WHO ---------- */
 const stage=$('#stage');let W=null;
-const SUB={capsules:'Leave your mark. From dot to data.',beams:'Light rises from the floor. Dots fall in.'};
+const SUB={capsules:'Connection takes shape. From dot to data.',beams:'Light rises from the floor. Dots fall in.'};
 // columns: Figma had 4 columns 88 px apart (centres 63..327); spread any number of colours over the same width
 const COL=()=>{const n=Math.max(1,P.length),sp=352/n;return {sp,cx:P.map((p,i)=>19+sp*(i+.5)),f:Math.min(1.15,(sp-6)/82)}};
 function el(cls,css){const e=document.createElement('div');e.className=cls;if(css)e.style.cssText=css;stage.appendChild(e);return e}
@@ -296,20 +299,34 @@ function renderWho(){
 const maxRef=()=>Math.max(38,...P.map((p,i)=>share(i)));
 function capH(i){const MIN=120;return MIN+share(i)/maxRef()*(400-MIN)}
 function beamH(i){return share(i)/maxRef()*330}
-// font size (px) at which the longest word of a name fits on one line, never above max
-const mctx=document.createElement('canvas').getContext('2d');
-function fitWord(txt,width,max){mctx.font=`500 ${max}px "Instrument Sans"`;
-  const w=Math.max(1,...txt.split(/\s+/).map(s=>mctx.measureText(s).width));return Math.max(7,Math.min(max,max*width/w*.97))}
-document.fonts&&document.fonts.ready.then(()=>{if(S.page==='who')layoutWho()});
+/* text inside a capsule, measured from the approved screen (390 frame px, from the capsule's top-left corner):
+   pct  26 px bold, top of the digits 21.5 px down, 5 px in
+   name 10.5 px regular, line height 11.5 px, top of the first line 57.5 px down, 4.5 px in */
+const CAPTXT={pct:{size:26,weight:700,lh:30,cap:21.5,left:5},nm:{size:10.5,weight:400,lh:11.5,cap:57.5,left:4.5}};   // 4.5 px on both sides of a name: 'consultants' fits
+// where the top of the capital letters sits inside a text line, for the font that is really loaded
+// (so the text lands on the measured spot whether the Typekit Helvetica, Helvetica Neue or Arial is used)
+const capCv=document.createElement('canvas').getContext('2d');
+function capOffset({size,weight,lh}){
+  capCv.font=`${weight} ${size}px ${getComputedStyle(app).getPropertyValue('--sans')}`;
+  const m=capCv.measureText('H'),A=m.fontBoundingBoxAscent,D=m.fontBoundingBoxDescent;
+  return (lh-(A+D))/2+A-m.actualBoundingBoxAscent;   // half-leading + ascent - cap height
+}
+function placeText(el,t,u){el.style.fontSize=t.size*u+'px';el.style.lineHeight=t.lh*u+'px';el.style.left=t.left*u+'px';el.style.top=(t.cap-capOffset(t))*u+'px'}
+try{document.fonts.ready.then(()=>{if(S.page==='who')layoutWho()});document.fonts.addEventListener('loadingdone',()=>{if(S.page==='who')layoutWho()})}catch(e){}
+// if the longest word doesn't fit the capsule at the Figma size, that text gets smaller, the same size in every capsule
+const fitCv=document.createElement('canvas').getContext('2d');
+function fitSize(words,base,weight,room){const fam=getComputedStyle(app).getPropertyValue('--sans');fitCv.font=`${weight} 100px ${fam}`;
+  const w=Math.max(...words.map(t=>fitCv.measureText(t).width))/100;return Math.min(base,Math.floor(room/w*2)/2)}
 function px(e,x,y,w,h){e.style.left=x+'px';e.style.top=y+'px';if(w!=null)e.style.width=w+'px';if(h!=null)e.style.height=h+'px'}
 function layoutWho(){
   if(!W||W.style!==S.style)return;const m=M(),u=m.u,sy=m.sy,{sp,cx,f}=COL(),cw=sp-6;
-  W.cols.forEach((c,i)=>{const pct=Math.round(share(i))+'%',CXi=cx[i];
+  const tp={...CAPTXT.pct,size:fitSize(P.map((_,k)=>pctText(k)),CAPTXT.pct.size,700,cw-10)},
+    tn={...CAPTXT.nm,size:fitSize(P.flatMap(p=>p.n.split(/\s+/)),CAPTXT.nm.size,400,cw-2*CAPTXT.nm.left)};
+  W.cols.forEach((c,i)=>{const pct=pctText(i),CXi=cx[i];
     if(S.style==='capsules'){
       const top=720-capH(i);
       px(c.cap,m.X(CXi-cw/2),m.Y(top),cw*u,(720-top)*sy);
-      const p=c.cap.firstChild,n=c.cap.lastChild;p.textContent=pct;p.style.top=18*sy+'px';p.style.fontSize=36*f*u+'px';
-      n.style.top=(18+50*f)*sy+'px';n.style.left=8*u+'px';n.style.width=(cw-16)*u+'px';n.style.fontSize=fitWord(n.textContent,(cw-16)*u,10.5*u)+'px';
+      const p=c.cap.firstChild,n=c.cap.lastChild;p.textContent=pct;placeText(p,tp,u);placeText(n,tn,u);n.style.width=(cw-2*CAPTXT.nm.left)*u+'px';
       px(c.trk,m.X(CXi-1),m.Y(200),null,Math.max(0,(top-6-200)*sy));
       c.dots.forEach((d,k)=>{const y=top-30-k*34;px(d,m.X(CXi-3),m.Y(y),6*u,6*u);d.style.opacity=y<205?0:(.55-k*.1).toFixed(2)});
     }else{
@@ -359,9 +376,9 @@ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.style=b.dat
 const tbox=$('#trackbox'),tdots=$('#tdots');
 const empty=document.createElement('p');empty.className='tempty';empty.textContent='Waiting for the first dot…';tbox.appendChild(empty);
 let titems=[];
-function trackY(k){const u=T.u||parseFloat(app.style.getPropertyValue('--u'))||1;return k===0?80*u:(164+(k-1)*60)*u} // Figma: newest at 276, the others every 60 px
+function trackY(k){const u=T.u||parseFloat(app.style.getPropertyValue('--u'))||1;return k===0?85*u:(169+(k-1)*60)*u} // Figma: newest at y 260, the others every 60 px from y 344
 function titem(f,cls){const el=document.createElement('div');el.className=cls;el.style.setProperty('--c',f.p.c);
-  el.innerHTML='<i class="td"></i><div class="tt"><div class="tn"></div><div class="tm"></div></div>';el.querySelector('.tn').textContent=f.p.n;tbox.appendChild(el);return el}
+  el.innerHTML='<i class="td"></i><div class="tt"><div class="tn"></div><div class="tm"></div></div>';el.querySelector('.tn').textContent=f.p.one||f.p.n;tbox.appendChild(el);return el}
 function renderTrack(isNew){
   const list=S.feed.slice(0,9);
   empty.hidden=list.length>0;
@@ -369,9 +386,9 @@ function renderTrack(isNew){
   if(isNew){const el=titem(list[0],'titem drop');titems.unshift(el);setTimeout(()=>el.classList.remove('drop'),1000)}
   else{titems.forEach(e=>e.remove());titems=list.map(f=>titem(f,'titem'))}
   while(titems.length>9)titems.pop().remove();
-  titems.forEach((el,k)=>{const f=list[k];el.classList.toggle('first',k===0);el.style.transform=`translateY(${trackY(k)}px)`;el.style.opacity=k===0?1:Math.max(.35,.95-k*.08);
+  titems.forEach((el,k)=>{const f=list[k];el.classList.toggle('first',k===0);el.style.transform=`translateY(${trackY(k)}px)`;el.style.opacity=k===0?1:Math.max(.35,.95-k*.06);
     el.querySelector('.tm').textContent=(k===0?'just now · ':'')+hhmm(f.t)});
-  const c=list[0].p.c,u=T.u||1;tdots.innerHTML=[0,1,2].map(k=>`<i style="--c:${c};top:${(10+k*22)*u}px;opacity:${(.25+k*.15).toFixed(2)}"></i>`).join('');
+  const c=list[0].p.c,u=T.u||1;tdots.innerHTML=[0,1,2].map(k=>`<i style="--c:${c};top:${(15+k*22)*u}px;opacity:${(.25+k*.15).toFixed(2)}"></i>`).join('');
 }
 function renderFeed(){renderTrack(false)}
 
@@ -406,7 +423,9 @@ function nextDrop(){
   setTimeout(nextDrop,document.hidden?0:700);
 }
 
-const inkFor=hex=>{const h=hex.replace('#','');const [r,g,b]=[0,2,4].map(k=>parseInt(h.substr(k,2),16)/255);return .2126*r+.7152*g+.0722*b>.5?'#0B0B0E':'#FFFFFF'};
+// the name of one new dot on the Live page, per sticker colour (an unknown colour shows its category)
+const ONE={purple:'Architect',yellow:'Designer',blue:'Engineer',green:'Lecturer',red:'Developer'};
+const inkFor=hex=>{const h=hex.replace('#','');const [r,g,b]=[0,2,4].map(k=>parseInt(h.substr(k,2),16)/255);return .2126*r+.7152*g+.0722*b>.5?'#0B0B0E':'#FAFAFA'};
 const nice=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
 let lastSig='';
 function apply(rows){
@@ -414,11 +433,10 @@ function apply(rows){
   const sig=rows.map(r=>[r.id,r.hex,r.category,r.color].join('|')).join(';');
   if(sig!==lastSig){ // first load, or a colour/category was added or changed: rebuild everything
     lastSig=sig;
-    P.length=0;rows.forEach(r=>P.push({id:r.id,n:r.category||nice(r.color)||'Unknown',c:r.hex,ink:inkFor(r.hex)}));
+    P.length=0;rows.forEach(r=>P.push({id:r.id,n:r.category||nice(r.color)||'Unknown',one:ONE[String(r.color||'').trim().toLowerCase()],c:r.hex,ink:inkFor(r.hex)}));
     S.db=rows.map(r=>r.count||0);S.counts=S.db.slice();
     Q.length=0;ARR.length=0;S.feed=S.feed.filter(f=>P.some(p=>p.id===f.p.id));
     FL.forEach(f=>f.c=randCol());
-    $('#sheetRow').innerHTML=P.map(p=>`<i style="--c:${p.c}"></i>`).join('');
     paintLetters();renderToday(true);renderTrack(false);if(S.page==='who')renderWho();header();
     return;
   }
