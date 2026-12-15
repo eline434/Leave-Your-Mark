@@ -76,664 +76,168 @@ function fall(parent,{x,y0=-40,y1,color,size=40,bounces=2,rest=.34,minV=260,thro
 }
 function absorb(el,ms=260){if(!el)return;el.animate([{opacity:1,scale:'1'},{opacity:0,scale:'.2'}],{duration:ms,easing:'ease-in',fill:'forwards'}).onfinish=()=>el.remove()}
 
-/* ---------- TODAY: A@W made of dots, moving like the totem ---------- */
-const L=[[81.7,160.7,1],
-[36.3,215.7,null],
-[70.3,139.1,0],
-[58.6,141.5,null],
-[66.8,142.9,0],
-[77.4,144.4,null],
-[72.2,143.3,null],
-[74.1,152.0,1],
-[80.6,170.7,null],
-[71.8,167.3,0],
-[60.9,131.1,null],
-[83.3,183.8,null],
-[64.1,121.2,null],
-[85.0,172.0,null],
-[68.3,147.5,null],
-[106.9,190.7,null],
-[56.3,148.3,1],
-[75.8,170.9,null],
-[45.4,182.3,1],
-[81.6,188.5,2],
-[67.0,117.5,null],
-[78.8,176.4,1],
-[75.8,138.7,0],
-[46.4,187.6,null],
-[68.4,122.4,null],
-[49.3,181.2,2],
-[81.0,155.1,3],
-[86.1,188.6,0],
-[90.9,185.7,0],
-[77.3,165.5,null],
-[103.4,193.1,null],
-[48.4,171.4,null],
-[53.9,155.3,0],
-[78.4,182.7,3],
-[50.6,166.4,null],
-[78.9,149.7,null],
-[83.6,165.7,0],
-[91.9,191.5,null],
-[62.9,125.9,null],
-[57.7,193.4,0],
-[53.1,192.9,0],
-[47.6,193.2,2],
-[87.6,175.6,null],
-[69.3,152.5,2],
-[73.6,194.4,0],
-[50.6,174.5,null],
-[91.7,224.1,null],
-[63.7,193.9,2],
-[87.1,219.9,0],
-[102.2,220.3,0],
-[99.6,216.0,null],
-[36.7,224.9,null],
-[90.6,216.9,null],
-[95.7,219.5,0],
-[101.0,225.6,3],
-[92.8,229.9,null],
-[26.0,236.5,1],
-[96.0,240.9,2],
-[88.5,229.9,0],
-[105.6,226.4,0],
-[98.8,230.4,null],
-[56.4,152.9,null],
-[78.9,193.6,null],
-[76.3,160.7,null],
-[18.0,235.9,null],
-[95.5,235.1,null],
-[87.3,180.7,null],
-[96.6,224.9,1],
-[101.7,242.5,1],
-[107.3,233.6,null],
-[86.5,224.3,null],
-[100.4,239.2,null],
-[30.6,237.3,0],
-[76.4,187.4,3],
-[95.6,196.5,0],
-[82.9,178.6,0],
-[52.8,163.9,null],
-[91.8,238.6,null],
-[72.7,156.5,1],
-[103.8,230.6,1],
-[33.2,227.1,0],
-[84.9,214.6,1],
-[59.5,136.4,null],
-[74.5,180.2,1],
-[39.0,210.7,0],
-[42.7,206.3,1],
-[43.0,193.1,null],
-[69.5,195.2,0],
-[89.3,195.9,null],
-[54.5,196.4,null],
-[98.2,210.1,null],
-[66.4,198.4,null],
-[81.8,207.7,2],
-[73.6,147.8,null],
-[38.8,220.6,1],
-[80.9,199.9,2],
-[86.6,204.4,null],
-[34.3,234.4,null],
-[73.8,198.9,null],
-[93.5,200.8,2],
-[105.3,238.9,0],
-[67.7,127.3,1],
-[71.5,161.8,1],
-[39.4,204.2,null],
-[43.4,200.3,1],
-[66.1,136.7,2],
-[84.4,194.5,2],
-[87.4,210.4,1],
-[36.7,229.6,null],
-[72.7,173.9,null],
-[99.7,194.7,3],
-[31.4,231.5,0],
-[21.7,237.0,null],
-[53.0,159.7,0],
-[101.3,235.2,null],
-[68.5,157.8,null],
-[91.5,207.5,null],
-[93.7,212.7,null],
-[38.1,198.6,null],
-[89.0,235.7,1],
-[76.9,155.0,2],
-[66.7,131.7,0],
-[72.0,128.5,null],
-[48.4,196.2,null],
-[40.1,215.4,null],
-[52.3,170.3,null],
-[18.6,233.2,null],
-[24.3,239.4,null],
-[71.4,134.8,null],
-[96.3,205.1,1],
-[60.1,196.5,null],
-[34.5,220.8,null],
-[87.4,200.0,null],
-[48.3,177.9,null],
-[112.8,235.4,null],
-[117.5,235.3,3],
-[121.9,234.0,0],
-[126.0,231.8,null],
-[143.9,293.8,null],
-[136.1,282.4,null],
-[228.4,291.7,null],
-[157.0,255.8,1],
-[160.6,294.1,1],
-[170.9,294.8,null],
-[169.8,289.3,1],
-[174.9,243.3,null],
-[171.0,238.2,0],
-[139.3,295.8,1],
-[163.7,245.3,null],
-[182.9,308.0,3],
-[141.4,290.4,null],
-[176.8,236.0,1],
-[148.8,265.0,2],
-[177.7,306.3,null],
-[145.4,305.1,0],
-[200.6,307.7,null],
-[197.7,272.5,null],
-[194.4,267.3,null],
-[229.5,268.2,2],
-[161.3,299.8,null],
-[188.4,238.1,0],
-[228.3,295.1,1],
-[133.5,297.3,0],
-[137.0,300.3,1],
-[193.6,241.0,null],
-[169.2,277.2,null],
-[193.0,235.4,0],
-[221.6,304.4,null],
-[171.6,304.3,null],
-[135.6,277.2,null],
-[226.7,333.8,3],
-[134.2,304.0,null],
-[163.7,338.5,2],
-[197.7,278.5,0],
-[165.1,290.8,null],
-[145.4,310.6,2],
-[200.7,267.9,null],
-[171.3,272.1,null],
-[185.2,241.3,null],
-[160.8,329.3,3],
-[190.8,296.6,null],
-[198.9,242.9,null],
-[140.8,273.5,null],
-[210.4,247.6,null],
-[210.4,242.2,0],
-[147.5,323.6,2],
-[155.9,244.3,2],
-[164.5,333.3,null],
-[137.6,270.7,null],
-[172.7,340.9,null],
-[182.4,267.2,1],
-[207.9,312.1,3],
-[213.4,310.1,null],
-[172.1,281.0,0],
-[198.5,237.5,null],
-[197.1,304.2,0],
-[172.7,336.2,1],
-[164.5,280.5,null],
-[203.5,342.1,null],
-[232.6,274.8,null],
-[217.7,336.5,null],
-[197.1,293.2,null],
-[221.1,255.6,null],
-[149.8,256.9,null],
-[177.0,269.3,null],
-[138.0,288.0,1],
-[169.4,299.7,2],
-[168.9,334.8,0],
-[224.8,262.3,null],
-[230.7,284.4,null],
-[207.3,339.5,null],
-[153.1,333.3,2],
-[188.0,305.6,0],
-[142.6,284.4,null],
-[187.2,300.1,null],
-[184.1,262.8,null],
-[165.3,285.6,2],
-[170.0,244.3,0],
-[237.3,333.4,null],
-[140.8,305.6,0],
-[151.2,260.8,0],
-[197.4,310.7,1],
-[144.4,260.0,null],
-[165.4,239.3,0],
-[175.1,301.0,null],
-[200.9,283.3,1],
-[177.1,338.1,1],
-[225.4,300.6,1],
-[178.4,263.6,null],
-[149.2,319.2,null],
-[225.7,257.4,null],
-[180.3,240.8,2],
-[204.8,239.4,null],
-[241.5,334.6,3],
-[136.6,313.0,null],
-[145.5,273.8,null],
-[134.3,292.3,null],
-[183.9,343.3,null],
-[229.2,273.0,0],
-[202.6,289.5,1],
-[198.5,340.9,null],
-[142.3,299.9,null],
-[167.1,270.4,null],
-[229.0,263.1,null],
-[138.8,318.4,2],
-[202.1,278.1,0],
-[141.1,261.7,null],
-[142.7,322.8,null],
-[193.9,342.5,0],
-[230.8,288.9,null],
-[214.8,246.0,0],
-[157.6,248.6,0],
-[145.1,255.4,null],
-[216.6,251.9,3],
-[182.7,236.2,0],
-[202.1,295.6,null],
-[245.8,338.1,0],
-[153.1,253.0,1],
-[170.7,284.4,0],
-[211.7,338.5,null],
-[195.6,283.0,0],
-[143.2,266.4,null],
-[182.4,339.6,null],
-[181.4,271.5,0],
-[166.8,249.1,null],
-[194.3,289.7,null],
-[178.1,343.5,null],
-[175.2,276.2,0],
-[138.8,266.0,null],
-[174.0,309.3,null],
-[221.4,250.3,null],
-[202.9,313.0,null],
-[160.0,242.2,null],
-[248.5,342.1,3],
-[222.7,335.0,null],
-[163.6,275.6,null],
-[189.5,341.9,null],
-[152.4,323.6,0],
-[250.6,344.6,null],
-[168.7,339.0,null],
-[162.1,251.0,null],
-[182.2,302.6,null],
-[165.3,303.2,null],
-[146.6,269.8,0],
-[151.6,248.1,null],
-[192.7,302.0,2],
-[187.2,339.7,1],
-[148.1,328.8,null],
-[250.7,339.8,null],
-[160.1,289.0,null],
-[231.0,278.7,1],
-[155.6,326.0,null],
-[140.2,279.2,2],
-[148.1,252.0,null],
-[204.9,244.3,null],
-[141.0,312.3,1],
-[196.4,298.3,1],
-[202.5,272.6,null],
-[133.3,287.0,null],
-[144.7,277.3,1],
-[231.3,332.8,3],
-[246.8,335.4,null],
-[218.0,306.9,null],
-[173.0,266.4,0],
-[160.5,284.4,null],
-[201.0,300.3,3],
-[190.5,263.6,null],
-[165.7,296.6,null],
-[188.6,267.9,3],
-[148.3,314.6,null],
-[215.3,339.9,null],
-[198.6,287.7,null],
-[143.9,316.3,null],
-[169.1,307.4,null],
-[158.8,334.8,null],
-[136.4,308.1,0],
-[156.4,330.6,null],
-[298.4,415.5,null],
-[349.9,433.4,null],
-[295.3,407.7,2],
-[332.7,410.5,null],
-[283.1,410.1,null],
-[364.9,402.4,null],
-[293.6,403.3,0],
-[346.0,430.5,0],
-[292.7,432.0,0],
-[301.9,431.0,3],
-[330.5,400.1,1],
-[353.5,423.4,null],
-[297.2,456.0,null],
-[312.4,406.5,null],
-[355.7,427.5,1],
-[296.0,398.8,0],
-[288.5,402.5,0],
-[337.4,446.3,1],
-[349.8,452.6,0],
-[328.6,406.7,null],
-[336.0,398.1,0],
-[341.8,398.4,3],
-[338.3,403.2,null],
-[254.8,348.0,null],
-[318.5,385.1,null],
-[258.4,344.3,3],
-[372.1,348.5,1],
-[371.1,377.6,null],
-[296.5,424.3,null],
-[334.0,436.0,1],
-[275.6,350.4,0],
-[281.9,384.2,null],
-[366.5,352.2,null],
-[372.9,367.5,null],
-[370.1,344.2,null],
-[357.8,349.2,null],
-[319.7,357.4,3],
-[328.3,380.0,null],
-[337.0,430.8,1],
-[377.2,355.4,null],
-[280.6,371.2,null],
-[310.0,359.2,null],
-[358.7,344.3,1],
-[291.2,398.9,null],
-[325.6,355.5,null],
-[323.8,380.2,null],
-[291.0,442.1,null],
-[358.0,353.2,null],
-[337.8,425.1,3],
-[301.2,453.1,null],
-[369.4,367.8,null],
-[298.7,406.7,1],
-[271.3,349.9,null],
-[314.6,368.4,null],
-[289.6,382.9,null],
-[333.9,371.1,null],
-[343.2,444.0,0],
-[284.4,371.6,null],
-[366.2,356.2,null],
-[319.0,380.3,null],
-[337.5,382.0,0],
-[285.5,380.5,null],
-[263.7,343.6,null],
-[343.6,423.1,null],
-[290.7,407.1,null],
-[278.1,382.2,3],
-[328.3,370.4,0],
-[280.1,350.9,3],
-[295.0,451.5,0],
-[277.0,370.1,null],
-[288.1,428.6,2],
-[351.1,428.7,3],
-[342.7,403.5,0],
-[311.4,354.4,null],
-[323.8,359.2,null],
-[376.7,345.7,null],
-[326.3,397.3,null],
-[322.3,369.4,null],
-[338.8,452.6,null],
-[286.2,423.8,null],
-[293.1,446.3,2],
-[271.0,345.3,0],
-[372.2,358.1,null],
-[295.9,419.5,0],
-[275.0,360.5,1],
-[306.4,421.5,null],
-[297.1,429.7,null],
-[332.9,428.8,null],
-[274.9,344.8,null],
-[330.1,419.9,null],
-[331.8,360.9,null],
-[285.3,361.6,null],
-[335.4,418.8,0],
-[280.7,399.3,null],
-[306.4,430.9,2],
-[290.3,378.4,null],
-[341.7,433.5,1],
-[300.4,439.4,null],
-[277.5,376.0,0],
-[341.7,439.1,0],
-[346.4,448.5,null],
-[364.5,344.7,1],
-[333.1,379.1,null],
-[292.2,426.6,null],
-[313.9,401.8,0],
-[345.2,418.2,0],
-[282.5,358.3,0],
-[302.3,447.6,0],
-[340.0,420.1,null],
-[285.9,418.9,null],
-[298.4,444.7,0],
-[361.7,355.4,0],
-[300.6,419.7,1],
-[297.7,435.0,null],
-[304.5,426.0,null],
-[356.2,418.7,0],
-[274.5,355.6,1],
-[332.4,383.6,2],
-[370.0,382.2,0],
-[310.3,411.1,null],
-[364.9,396.8,null],
-[315.3,390.8,null],
-[361.7,412.4,null],
-[354.6,432.7,0],
-[289.7,388.4,null],
-[333.7,387.8,null],
-[287.7,392.7,null],
-[362.9,392.8,null],
-[317.6,398.4,null],
-[340.0,414.8,null],
-[336.9,441.2,null],
-[283.5,390.6,1],
-[314.5,410.8,0],
-[365.1,387.5,0],
-[326.0,391.4,null],
-[328.1,411.6,null],
-[358.5,422.5,null],
-[349.8,444.9,1],
-[293.6,415.2,1],
-[359.3,408.5,null],
-[314.6,362.6,null],
-[305.8,451.8,null],
-[338.3,388.0,2],
-[288.7,434.3,1],
-[293.8,390.5,1],
-[330.8,395.5,null],
-[283.4,366.3,0],
-[286.4,407.2,null],
-[318.4,365.4,null],
-[343.6,452.6,0],
-[326.4,366.1,2],
-[280.2,394.6,null],
-[313.9,396.5,3],
-[279.9,362.4,null],
-[321.3,353.2,0],
-[298.1,402.6,null],
-[278.6,356.1,3],
-[372.5,362.9,2],
-[327.6,361.4,null],
-[333.0,423.9,3],
-[330.7,390.9,0],
-[344.2,413.4,1],
-[293.1,385.5,null],
-[331.6,366.0,2],
-[347.1,425.3,2],
-[282.3,377.1,0],
-[327.5,385.9,1],
-[304.3,435.8,1],
-[266.4,347.1,null],
-[321.1,375.3,null],
-[347.0,440.5,null],
-[309.9,421.2,2],
-[317.9,393.3,null],
-[336.0,393.1,null],
-[366.7,339.1,null],
-[306.0,446.3,null],
-[335.6,413.5,null],
-[285.8,397.3,3],
-[278.9,346.8,null],
-[296.5,394.9,null],
-[362.1,339.5,1],
-[330.4,415.7,null],
-[304.5,441.4,2],
-[289.6,417.1,null],
-[314.9,357.9,0],
-[371.2,338.9,2],
-[343.7,408.0,null],
-[284.5,414.3,0],
-[341.6,428.3,null],
-[352.1,449.4,1],
-[367.6,375.7,null],
-[337.8,435.9,null],
-[283.3,353.9,3],
-[287.7,368.8,null],
-[375.2,341.4,null],
-[279.1,389.0,1],
-[310.3,364.7,0],
-[326.5,402.4,0],
-[322.2,363.2,0],
-[362.5,349.8,null],
-[327.1,351.6,null],
-[376.1,359.7,null],
-[295.7,440.5,null],
-[351.6,441.1,1],
-[308.7,426.1,1],
-[284.2,402.7,0],
-[303.8,456.5,1],
-[333.2,402.8,null],
-[367.2,392.3,2],
-[368.9,386.9,0],
-[340.9,393.4,null],
-[310.3,416.2,1],
-[325.5,374.7,null],
-[276.9,365.7,null],
-[292.0,394.7,2],
-[339.0,409.2,null],
-[298.3,449.7,null],
-[347.2,456.1,3],
-[371.4,372.6,1],
-[376.3,351.2,null],
-[300.7,425.5,null],
-[260.6,348.0,null],
-[366.5,382.1,null],
-[279.9,403.1,2],
-[341.0,448.5,null],
-[291.5,421.7,null],
-[285.8,386.3,null],
-[345.9,435.9,null],
-[336.2,376.1,1],
-[363.5,407.8,1],
-[330.8,374.8,null],
-[319.8,388.5,1],
-[268.8,342.2,null],
-[292.1,437.2,0],
-[343.3,457.1,1],
-[288.9,411.9,0],
-[330.1,356.9,null],
-[361.9,400.1,null],
-[316.2,352.7,3],
-[287.6,374.6,1],
-[357.5,413.6,1],
-[371.6,353.5,0],
-[360.2,416.9,null],
-[299.1,411.6,null],
-[351.8,437.2,null],
-[293.5,411.0,null],
-[334.5,406.6,0],
-[281.4,406.5,0],
-[361.3,404.5,null]];
-// L = the dots of the totem letters A, @ and W (Figma frame 390 x 844, number starts at y 470): [x, y, colour or null]
+/* ---------- TODAY: A@W on a cube, the letters in Helvetica Bold made of dots (like the cube animation) ---------- */
+// The cube outline as on the approved screen (390 x 844 frame; the number starts at y 470):
+// the @ on the top face, the A on the left face, the W on the right face.
+const CUBE_SCALE=1.15;   // the cube 15 % bigger than on the first approved screen
+const CUBE=Object.fromEntries(Object.entries({top:[196,71],lt:[68,145],rt:[326,145],c:[196,219.5],lb:[68,293.5],rb:[326,293.5],bot:[196,368]})
+  .map(([k,[x,y]])=>[k,[196+(x-196)*CUBE_SCALE,268+(y-219.5)*CUBE_SCALE]]));
+const cubeLines=[['top','rt'],['rt','rb'],['rb','bot'],['bot','lb'],['lb','lt'],['lt','top'],['c','lt'],['c','rt'],['c','bot']];
+const TODAY={
+  DRIFT:1.2,          // how much every letter dot floats around its place (px)
+  FLYERS:38,          // loose dots on the sides of the cube: they wander slowly around it, they never fly into the cube
+  FLOAT:4,          // how far a resting loose dot floats around its place (frame px)
+  WANDER:[40,130],    // how far a loose dot moves in one trip (frame px)
+  REST:[.5,2.5],         // how long it rests before the next trip (s)
+  SPEED:30,           // top speed (frame px per second)
+  SPRING:1.6, DAMP:2.2,   // how the loose dots glide: soft spring, a little damping (smooth start and stop)
+  JOIN:.2,            // chance that a trip goes INTO a letter (to a dot of its own colour), rests there and comes back out
+  DOT:4.6,            // dot size: a bit bigger than the Figma 3.6 px so they read on a phone
+  GAP:5.6             // distance between the dots of a letter (frame px): smaller = more dots
+};
+// one face of the cube: (u, v) in 0..1 -> a point on that face (u = reading direction, v = down)
+const FACE={
+  A:(u,v)=>{const {lt,c,lb}=CUBE;return [lt[0]+u*(c[0]-lt[0])+v*(lb[0]-lt[0]),lt[1]+u*(c[1]-lt[1])+v*(lb[1]-lt[1])]},
+  W:(u,v)=>{const {c,rt,bot}=CUBE;return [c[0]+u*(rt[0]-c[0])+v*(bot[0]-c[0]),c[1]+u*(rt[1]-c[1])+v*(bot[1]-c[1])]},
+  // top face: the @ lies flat on top of the cube, in the same view as the A and W (u along the back-right edge, v towards the left corner)
+  at:(u,v)=>{const {top,rt,lt}=CUBE;return [top[0]+u*(rt[0]-top[0])+v*(lt[0]-top[0]),top[1]+u*(rt[1]-top[1])+v*(lt[1]-top[1])]}
+};
+// where each letter sits on its face (u0, v0, u1, v1); the glyph keeps its own proportions inside this box
+const BOX={A:[.13,.1,.87,.9],W:[.05,.1,.95,.9],at:[.08,.08,.92,.92]};   // the W fills its face, so it is (almost) as tall as the A, like on the LED cube
+// the dots of one Helvetica Bold letter: random points inside the glyph, never closer than TODAY.GAP on screen
+function glyphDots(ch,key){
+  const S=360,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d',{willReadFrequently:true});
+  if(ch==='@'){   // the same clean, bold geometric @ as on the LED cube (the font's own @ is too thin and busy to read in dots)
+    const cx=S/2,cy=S/2,R=S*.46,w=R*.25,Ro=R-w/2,ri=R*.34,bx=cx-R*.07,xs=bx+ri,a0=.12*Math.PI;
+    g.lineWidth=w;g.strokeStyle='#fff';g.lineJoin='round';g.lineCap='butt';
+    g.beginPath();g.arc(bx,cy,ri,0,Math.PI*2);g.stroke();
+    g.beginPath();g.arc(cx,cy,Ro,a0,a0+.24*Math.PI-2*Math.PI,true);g.stroke();
+    g.beginPath();g.moveTo(xs,cy-ri-w/2);g.lineTo(xs,cy+ri*.35);g.stroke();
+    g.lineCap='round';g.beginPath();g.moveTo(xs,cy+ri*.35);g.bezierCurveTo(xs,cy+ri*1.05,cx+Ro*.9,cy+Ro*.62,cx+Ro*Math.cos(a0),cy+Ro*Math.sin(a0));g.stroke();
+  }else{g.fillStyle='#fff';g.font='bold 280px "Helvetica Neue",Helvetica,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,S/2,S/2)}
+  const d=g.getImageData(0,0,S,S).data,ink=(x,y)=>d[((y|0)*S+(x|0))*4+3]>140;
+  let x0=S,y0=S,x1=0,y1=0;for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(ink(x,y)){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const [bu0,bv0,bu1,bv1]=BOX[key],map=FACE[key];
+  // fit the glyph in its box without stretching it (measured in screen px of that face)
+  const fw=Math.hypot(...[0,1].map(k=>map(1,0)[k]-map(0,0)[k])),fh=Math.hypot(...[0,1].map(k=>map(0,1)[k]-map(0,0)[k]));
+  const bw=(bu1-bu0)*fw,bh=(bv1-bv0)*fh,gw=x1-x0,gh=y1-y0,k=Math.min(bw/gw,bh/gh);
+  const cu=(bu0+bu1)/2,cvv=(bv0+bv1)/2;
+  const toFace=(x,y)=>map(cu+(x-(x0+x1)/2)*k/fw,cvv+(y-(y0+y1)/2)*k/fh);
+  const out=[],cell=TODAY.GAP,grid=new Map(),key2=(x,y)=>Math.floor(x/cell)+','+Math.floor(y/cell);
+  for(let t=0;t<60000;t++){
+    const x=x0+Math.random()*gw,y=y0+Math.random()*gh;if(!ink(x,y))continue;
+    const q=toFace(x,y),gx=Math.floor(q[0]/cell),gy=Math.floor(q[1]/cell);let ok=true;
+    for(let a=-1;a<=1&&ok;a++)for(let b=-1;b<=1&&ok;b++)for(const o of grid.get((gx+a)+','+(gy+b))||[])if(Math.hypot(o[0]-q[0],o[1]-q[1])<TODAY.GAP){ok=false;break}
+    if(!ok)continue;out.push(q);const kk=key2(q[0],q[1]);(grid.get(kk)||grid.set(kk,[]).get(kk)).push(q);
+  }
+  return out;
+}
+const LD=[];
+function buildLetters(){   // (again) the dots of A, @ and W; the colours they already had stay, spread over the new dots
+  const had=LD.map(d=>d.c).filter(c=>c!=null);
+  const pts=[['A','A'],['@','at'],['W','W']].flatMap(([ch,key])=>glyphDots(ch,key));
+  LD.length=0;pts.forEach(([x,y])=>LD.push({x,y,c:null,ph:Math.random()*6.28,w:.6+Math.random()*.8,pop:0}));   // grey until the stickers come in
+  const order=LD.map((_,j)=>j).sort(()=>Math.random()-.5);had.forEach((c,k)=>{if(k<LD.length)LD[order[k]].c=c});
+}
+buildLetters();
 const orbBox=$('#orbs'),cv=$('#tcv'),cx2=cv.getContext('2d');
 const T={W:0,H:0,dpr:1,u:1,ox:0};
-const TODAY={
-  DRIFT:1.4,          // how much every letter dot floats around its place (px)
-  FLYERS:80,          // loose dots flying around the letters (like the flying dots on the cube)
-  TRAIL:26,           // length of a flying dot's trail (frames kept)
-  DOT:4.2, FLY:4.0    // dot sizes (Figma)
-};
-// LETTERS: bigger than in Figma, each letter scaled around its own centre, then nudged apart so they never touch
-const LETTER={SCALE:1.26, CENTRES:[[62,130],[180,268],[322,430]], GAP:26, EXT:130}; // EXT: how far (px) the letters may go below the top of the number (W sits next to it)
-const LD=(()=>{const C0=[[72,180],[192,290],[316,398]];
-  const g=[[],[],[]];L.forEach(([x,y,c])=>{let b=0,bd=1e9;C0.forEach((q,i)=>{const d=(q[0]-x)**2+(q[1]-y)**2;if(d<bd){bd=d;b=i}});g[b].push({x,y,c})});
-  g.forEach((pts,i)=>{let mx=0,my=0;pts.forEach(p=>{mx+=p.x;my+=p.y});mx/=pts.length;my/=pts.length;
-    pts.forEach(p=>{p.x=LETTER.CENTRES[i][0]+(p.x-mx)*LETTER.SCALE;p.y=LETTER.CENTRES[i][1]+(p.y-my)*LETTER.SCALE})});
-  const md=(a,b)=>{let m=1e9;for(const p of a)for(const q of b)m=Math.min(m,Math.hypot(p.x-q.x,p.y-q.y));return m};
-  const mv=(pts,dx,dy)=>pts.forEach(p=>{p.x+=dx;p.y+=dy});
-  for(let k=0;k<60&&md(g[1],g[2])<LETTER.GAP;k++){mv(g[1],-1.5,-1);mv(g[2],.4,.6)}   // @ away from W
-  for(let k=0;k<60&&md(g[0],g[1])<LETTER.GAP;k++){mv(g[0],-.6,-1.5)}               // A away from @
-  // keep everything inside the screen width
-  const all=g.flat();let x0=Math.min(...all.map(p=>p.x)),x1=Math.max(...all.map(p=>p.x));
-  if(x0<10)mv(all,10-x0,0);x1=Math.max(...all.map(p=>p.x));if(x1>382){const k=(382-10)/(x1-Math.min(...all.map(p=>p.x)));const ox=Math.min(...all.map(p=>p.x));all.forEach(p=>{p.x=10+(p.x-ox)*k})}
-  return all.map(p=>({x:p.x,y:p.y,c:p.c,ph:Math.random()*6.28,w:.6+Math.random()*.8,pop:0}));})();
-// free spots in the empty space, away from the letters (where flying dots hang out)
-const nearL=(x,y)=>{let b=1e9,j=0;for(let i=0;i<LD.length;i++){const d=(LD[i].x-x)**2+(LD[i].y-y)**2;if(d<b){b=d;j=i}}return [Math.sqrt(b),j]};
-const SPOTS=[];for(let k=0;k<4000&&SPOTS.length<220;k++){const x=14+Math.random()*362,y=40+Math.random()*420;if(y>440&&x<240)continue;if(nearL(x,y)[0]>22)SPOTS.push([x,y])}
+// the cube's outline (a hexagon): loose dots stay outside it, on the sides of the cube
+const HEX=['top','rt','rb','bot','lb','lt'].map(k=>CUBE[k]);
+function inHex(x,y,pad){let inside=false;for(let i=0,j=HEX.length-1;i<HEX.length;j=i++){const [xi,yi]=HEX[i],[xj,yj]=HEX[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside}
+  if(inside)return true;for(let i=0,j=HEX.length-1;i<HEX.length;j=i++){const [x1,y1]=HEX[j],[x2,y2]=HEX[i],dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy)));if(Math.hypot(x-(x1+t*dx),y-(y1+t*dy))<pad)return true}return false}
+// the part of the Figma frame that is really visible in the canvas (wider than 390 on a wide screen)
+function visBounds(){if(!T.W)return{x0:8,x1:382,y0:20,y1:445};const k=T.k||1,u=T.u||1,fx=px=>195+((px-T.ox)/u-195)/k,fy=py=>470-(T.H-py)/(u*k);
+  return{x0:fx(10),x1:fx(T.W-10),y0:Math.max(fy(10),-200),y1:445}}
+// evenly spread: each new place is the candidate farthest from the places already taken (so no clumps near the cube)
+const SPOTS=[];let SPOT_KEY='';function makeSpots(){SPOTS.length=0;const B=visBounds();SPOT_KEY=[B.x0,B.x1,B.y0].map(Math.round).join();
+  const area=(B.x1-B.x0)*(B.y1-B.y0),n=Math.round(TODAY.FLYERS*Math.max(1,Math.min(1.4,area/(374*425))));
+  for(let k=0;k<n;k++){let best=null,bd=-1;for(let t=0;t<40;t++){const x=B.x0+Math.random()*(B.x1-B.x0),y=B.y0+Math.random()*(B.y1-B.y0);if(inHex(x,y,14))continue;
+      const d=SPOTS.reduce((m,q)=>Math.min(m,Math.hypot(q[0]-x,q[1]-y)),1e9);if(d>bd){bd=d;best=[x,y]}}if(best)SPOTS.push(best)}}
+makeSpots();
 const rnd=(a,b)=>a+Math.random()*(b-a);
-const ease=v=>v<.5?2*v*v:1-Math.pow(-2*v+2,2)/2;
 function bez(a,c,b,s){const u=1-s;return [u*u*a[0]+2*u*s*c[0]+s*s*b[0],u*u*a[1]+2*u*s*c[1]+s*s*b[1]]}
 function ctrl(a,b){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,k=rnd(-.45,.45)*l;return [mx-dy/l*k,my+dx/l*k]}
 // a flying dot: hangs in a free spot -> flies into a letter dot of ITS OWN colour (merges with it) -> rests -> peels off again to another spot
 const CLK={t:0,last:0}; // own clock: never jumps (tab switch, slow frame)
 const drift=(d,now)=>{const dr=reduce?0:TODAY.DRIFT;return [Math.cos(now*d.w+d.ph)*dr,Math.sin(now*d.w*1.1+d.ph)*dr]};
 const sameCol=c=>{const o=[];LD.forEach((d,j)=>{if(d.c===c)o.push(j)});return o.length?o:LD.map((d,j)=>j)};
+function wanderTarget(h){for(let k=0;k<30;k++){const a=Math.random()*6.283,d=rnd(...TODAY.WANDER),b=[h[0]+Math.cos(a)*d,h[1]+Math.sin(a)*d];
+    const B=visBounds();if(b[0]<B.x0||b[0]>B.x1||b[1]<B.y0||b[1]>B.y1||inHex(b[0],b[1],12))continue;
+    let ok=true;for(let t=.1;t<1&&ok;t+=.1){const q=[h[0]+(b[0]-h[0])*t,h[1]+(b[1]-h[1])*t];if(inHex(q[0],q[1],10))ok=false}
+    if(ok)return b}return null}
+const ROUTE={SHARE:.35,W:.9,GREY:.3,COL:.65,LIFE:2.6};   // share of dots with a line, width (px), strength grey / colour, seconds a point of the line lives
 const randCol=()=>P.length&&Math.random()>=.45?Math.floor(Math.random()*P.length):null;
-function newFlyer(){const c=randCol();const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];
-  return {c,st:'hang',t0:-rnd(0,6),dur:rnd(2,7),p:[s[0],s[1]],home:s,tr:[],ph:Math.random()*6.28,amp:1}}
-const FL=[];for(let k=0;k<TODAY.FLYERS;k++)FL.push(newFlyer());
+let spotN=0;function newFlyer(){const c=randCol();const s=SPOTS[spotN++%Math.max(1,SPOTS.length)];
+  return {c,st:'free',p:[s[0],s[1]],v:[0,0],tgt:s,home:s,arr:-rnd(0,3),rest:rnd(...TODAY.REST),tr:[],ph:Math.random()*6.28,line:Math.random()<ROUTE.SHARE}}
+const FL=[];for(let k=0;k<SPOTS.length;k++)FL.push(newFlyer());
 window.AW_TODAY={FL,get drop(){return dropToday}};
 const ARR=[]; // stickers arriving right now (a coloured dot that flies in and colours a grey letter dot)
 function layoutOrbs(){ // canvas size + mapping from the Figma frame
   const r=orbBox.getBoundingClientRect(),ar=app.getBoundingClientRect();T.dpr=Math.min(2,devicePixelRatio||1);
   T.W=r.width;T.H=r.height;T.u=parseFloat(app.style.getPropertyValue('--u'))||1;T.ox=(ar.width-390*T.u)/2-(r.left-ar.left);
-  T.EX=LETTER.EXT*T.u;cv.style.height=(T.H+T.EX)+'px';cv.width=Math.round(T.W*T.dpr);cv.height=Math.round((T.H+T.EX)*T.dpr);
-  const top=Math.min(...LD.map(d=>d.y))-14;T.k=Math.min(1,(T.H/T.u)/(470-top));
+  T.EX=40*T.u;cv.style.height=(T.H+T.EX)+'px';cv.width=Math.round(T.W*T.dpr);cv.height=Math.round((T.H+T.EX)*T.dpr);
+  const top=Math.min(CUBE.top[1],...LD.map(d=>d.y))-24;T.k=Math.min(1,(T.H/T.u)/(470-top));
+  {const B=visBounds();if([B.x0,B.x1,B.y0].map(Math.round).join()!==SPOT_KEY){makeSpots();spotN=0;FL.length=0;for(let k=0;k<SPOTS.length;k++)FL.push(newFlyer())}}   // new screen size: spread the loose dots again
 }
 const X=x=>(195+(x-195)*(T.k||1))*T.u+T.ox, Y=y=>T.H-(470-y)*T.u*(T.k||1);
-const flightDur=(a,b,lo,hi)=>Math.max(lo,Math.min(hi,Math.hypot(b[0]-a[0],b[1]-a[1])/95)); // same speed for short and long trips
 const smooth=v=>v*v*v*(v*(v*6-15)+10); // smoother start and landing than ease
-function hangPos(f,now){const el=now-f.t0,a=Math.min(1,el/1.2)*3;  // wobble grows from 0, so no jump when it lands
-  return [f.home[0]+Math.sin(now*.7+f.ph)*a,f.home[1]+Math.sin(now*.9+f.ph*1.3)*a]}
 function stepFlyer(f,now){
   const el=now-f.t0;
-  if(f.st==='hang'){f.p=hangPos(f,now);
-    if(el>f.dur){const pool=sameCol(f.c),j=pool[Math.floor(Math.random()*pool.length)];f.a=f.p;f.b=[LD[j].x,LD[j].y];f.j=j;f.cp=ctrl(f.a,f.b);f.st='in';f.t0=now;f.dur=flightDur(f.a,f.b,1.6,3.6)}}
+  /* 'free': a loose dot glides around the cube with a soft spring (position AND speed stay continuous: no jumps, no sudden stops).
+     It follows its target plus a slow wobble; once it has rested near the target, it picks a new one close by, or sometimes flies into a letter. */
+  if(f.st==='free'){const dt=Math.min(.05,Math.max(0,now-(f.lt??now)));f.lt=now;
+    const A=TODAY.FLOAT,wx=f.tgt[0]+Math.sin(now*.5+f.ph)*A,wy=f.tgt[1]+Math.cos(now*.43+f.ph*1.7)*A;
+    f.v[0]+=((wx-f.p[0])*TODAY.SPRING-f.v[0]*TODAY.DAMP)*dt;f.v[1]+=((wy-f.p[1])*TODAY.SPRING-f.v[1]*TODAY.DAMP)*dt;
+    const sp=Math.hypot(f.v[0],f.v[1]);if(sp>TODAY.SPEED){f.v[0]*=TODAY.SPEED/sp;f.v[1]*=TODAY.SPEED/sp}
+    f.p=[f.p[0]+f.v[0]*dt,f.p[1]+f.v[1]*dt];
+    if(f.arr==null&&Math.hypot(f.tgt[0]-f.p[0],f.tgt[1]-f.p[1])<A+3){f.arr=now;f.rest=rnd(...TODAY.REST)}
+    if(f.arr!=null&&now-f.arr>f.rest){
+      if(Math.random()<TODAY.JOIN&&sp<6){const pool=sameCol(f.c),j=pool[Math.floor(Math.random()*pool.length)];   // some dots fly into the letters
+        f.a=f.p;f.b=[LD[j].x,LD[j].y];f.j=j;f.cp=ctrl(f.a,f.b);f.st='in';f.t0=now;f.dur=Math.max(3,Math.min(6.5,Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1])/50))}   // calm flight into the letter
+      else{const nb=wanderTarget(f.tgt);if(nb){f.tgt=nb;f.home=nb}f.arr=null}}}
   else if(f.st==='in'){const s=Math.min(1,el/f.dur),e=smooth(s),dd=drift(LD[f.j],now);const q=bez(f.a,f.cp,f.b,e);f.p=[q[0]+dd[0]*e,q[1]+dd[1]*e];
     if(s>=1){f.st='rest';f.t0=now;f.dur=rnd(1.5,5)}}
   else if(f.st==='rest'){const d=LD[f.j],dd=drift(d,now);f.p=[d.x+dd[0],d.y+dd[1]];f.c=d.c;   // sits exactly on (and hidden by) its letter dot
-    if(el>f.dur){const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];f.home=s;f.a=[d.x,d.y];f.b=s;f.cp=ctrl(f.a,f.b);f.st='out';f.t0=now;f.dur=flightDur(f.a,f.b,1.8,4)}}
+    if(el>f.dur){const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];f.home=s;f.a=[d.x,d.y];f.b=s;f.cp=ctrl(f.a,f.b);f.st='out';f.t0=now;f.dur=Math.max(3,Math.min(6.5,Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1])/50))}}
   else if(f.st==='out'){const s=Math.min(1,el/f.dur),e=smooth(s),dd=drift(LD[f.j],now);const q=bez(f.a,f.cp,f.b,e);f.p=[q[0]+dd[0]*(1-e),q[1]+dd[1]*(1-e)];
-    if(s>=1){f.st='hang';f.t0=now;f.dur=rnd(2,8)}}
-  const moving=f.st==='in'||f.st==='out';
-  if(moving)f.tr.push(f.p.slice());else if(f.tr.length)f.tr.shift();
-  if(f.tr.length>TODAY.TRAIL)f.tr.shift();
+    if(s>=1){f.st='free';f.tgt=f.b;f.home=f.b;f.v=[0,0];f.lt=now;f.arr=now;f.rest=rnd(...TODAY.REST)}}
+  const moving=f.st==='in'||f.st==='out'||(f.st==='free'&&Math.hypot(f.v[0],f.v[1])>4);
+  if(f.line){if(moving&&f.st!=='rest')f.tr.push([f.p[0],f.p[1],now]);while(f.tr.length&&now-f.tr[0][2]>ROUTE.LIFE)f.tr.shift()}   // only some dots draw a line
 }
-function trail(tr,col,alpha,w){ // a line that fades out towards its end
-  const n=tr.length;if(n<2)return;cx2.lineWidth=w;cx2.lineCap='round';cx2.strokeStyle=col;
-  for(let k=1;k<n;k++){cx2.globalAlpha=alpha*Math.pow(k/n,1.6);cx2.beginPath();cx2.moveTo(X(tr[k-1][0]),Y(tr[k-1][1]));cx2.lineTo(X(tr[k][0]),Y(tr[k][1]));cx2.stroke()}
+/* LINES (as on the LED cube): only some of the loose dots draw a line. The line is thin and dissolves smoothly from its end:
+   every point of it fades out by its own age, so nothing ever switches off at once. */
+function fadeLine(tr,c,now,k){const n=tr.length;if(n<2)return;cx2.strokeStyle=P[c]?P[c].c:'#FAFAFA';cx2.lineWidth=ROUTE.W*T.u;cx2.lineCap='butt';cx2.lineJoin='round';
+  const base=(P[c]?ROUTE.COL:ROUTE.GREY)*k;
+  for(let i=1;i<n;i++){const age=now-tr[i][2],a=base*Math.pow(Math.max(0,1-age/ROUTE.LIFE),1.6)*Math.min(1,(n-i)/3+.35);if(a<.01)continue;
+    cx2.globalAlpha=a;cx2.beginPath();cx2.moveTo(X(tr[i-1][0]),Y(tr[i-1][1]));cx2.lineTo(X(tr[i][0]),Y(tr[i][1]));cx2.stroke()}
   cx2.globalAlpha=1}
-const GREY='rgba(255,255,255,.42)';
+const GREY='#535356';   // solid grey (= white 30 % on the black): see-through grey dots looked smaller than the coloured ones
 const col=i=>i!=null&&P[i]?P[i].c:GREY;
 function dot(x,y,r,col){cx2.fillStyle=col;cx2.beginPath();cx2.arc(x,y,r,0,6.283);cx2.fill()}
 function drawToday(t){
   const real=t/1000;if(!CLK.last)CLK.last=real;CLK.t+=Math.min(.05,Math.max(0,real-CLK.last));CLK.last=real;
   const now=CLK.t,u=T.u;cx2.setTransform(T.dpr,0,0,T.dpr,0,0);cx2.clearRect(0,0,T.W,T.H+T.EX);
-  const r=TODAY.DOT*1.1*u/2;
+  const r=TODAY.DOT*u/2;
+  // the cube outline
+  cx2.strokeStyle='#FAFAFA';cx2.lineWidth=2*u;cx2.lineJoin='round';cx2.beginPath();
+  for(const [a,b] of cubeLines){cx2.moveTo(X(CUBE[a][0]),Y(CUBE[a][1]));cx2.lineTo(X(CUBE[b][0]),Y(CUBE[b][1]))}
+  cx2.stroke();
   // trails first, dots on top
-  for(const f of FL){stepFlyer(f,now);trail(f.tr,P[f.c]?P[f.c].c:'#FFFFFF',P[f.c]?.6:.32,1*u)}
-  for(const a of ARR){if(!a.done){const s=Math.min(1,(now-a.t0)/a.dur),e=smooth(s),dd=drift(LD[a.j],now);const q=bez(a.a,a.cp,a.b,e);a.p=[q[0]+dd[0]*e,q[1]+dd[1]*e];a.tr.push(a.p.slice());if(a.tr.length>40)a.tr.shift();
-      if(s>=1){a.done=true;const d=LD[a.j];d.c=a.i;d.pop=1;commit(a.i,true)}}
-    else{a.tr.shift();a.tr.shift()}
-    trail(a.tr,col(a.i),.9,1.6*u)}
-  for(let k=ARR.length-1;k>=0;k--)if(ARR[k].done&&ARR[k].tr.length<2)ARR.splice(k,1);
+  for(const f of FL){stepFlyer(f,now);if(f.line)fadeLine(f.tr,f.c,now,1)}
+  for(const a of ARR){if(!a.done){const s=Math.min(1,(now-a.t0)/a.dur),e=smooth(s),dd=drift(LD[a.j],now);const q=bez(a.a,a.cp,a.b,e);a.p=[q[0]+dd[0]*e,q[1]+dd[1]*e];a.tr.push([a.p[0],a.p[1],now]);
+      if(s>=1){a.done=true;a.end=now;const d=LD[a.j];d.c=a.i;d.pop=1;commit(a.i,true)}}
+    while(a.tr.length&&now-a.tr[0][2]>ROUTE.LIFE)a.tr.shift();
+    fadeLine(a.tr,a.i,now,1.4)}   // a real new sticker always draws its line
+  for(let k=ARR.length-1;k>=0;k--)if(ARR[k].done&&!ARR[k].tr.length)ARR.splice(k,1);
   // the letters
-  for(const d of LD){d.pop*=.93;const dd=drift(d,now);dot(X(d.x+dd[0]),Y(d.y+dd[1]),r*(1+d.pop*.35),col(d.c))}
+  for(const d of LD){d.pop*=.93;const dd=drift(d,now);dot(X(d.x+dd[0]),Y(d.y+dd[1]),r,col(d.c))}
   // flying dots and arriving stickers (same size as the letter dots)
   for(const f of FL){if(f.st==='rest')continue;dot(X(f.p[0]),Y(f.p[1]),r,col(f.c))}
   for(const a of ARR)if(!a.done)dot(X(a.p[0]),Y(a.p[1]),r,col(a.i))
 }
 function dropToday(i){ // a new sticker flies in from above the screen and colours a grey letter dot
-  const grey=LD.map((d,j)=>d.c==null&&!ARR.some(a=>a.j===j)&&!FL.some(f=>f.st!=='hang'&&f.j===j)?j:-1).filter(j=>j>=0);if(!grey.length){commit(i);return}
+  const grey=LD.map((d,j)=>d.c==null&&!ARR.some(a=>a.j===j)&&!FL.some(f=>f.st!=='free'&&f.j===j)?j:-1).filter(j=>j>=0);if(!grey.length){commit(i);return}
   const j=grey[Math.floor(Math.random()*grey.length)],b=[LD[j].x,LD[j].y],top=470-(T.H/(T.u*(T.k||1)))-20,a=[rnd(60,330),top];
   ARR.push({i,j,a,b,cp:ctrl(a,b),t0:CLK.t,dur:2.2,tr:[]});
 }
