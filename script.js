@@ -14,7 +14,7 @@ const total=()=>S.counts.reduce((a,b)=>a+b,0);
 const share=i=>{const t=total();return t?S.counts[i]/t*100:0};
 const totem=()=>LD.length?Math.round(LD.filter(d=>d.c!=null).length/LD.length*100):0; // share of the letter dots that are coloured
 const pctText=i=>total()?Math.round(share(i))+'%':'–'; // no percentage before the first sticker
-const lastTen=()=>{const t=Date.now()-600000;S.arrivals=S.arrivals.filter(a=>a>t);return S.arrivals.length};
+const lastTen=()=>{const t=Date.now()-600000;S.arrivals=S.arrivals.filter(a=>a.t>t);return S.arrivals.length};
 
 /* ---------- header ---------- */
 function header(){
@@ -92,7 +92,7 @@ const TODAY={
   REST:[.5,2.5],         // how long it rests before the next trip (s)
   SPEED:30,           // top speed (frame px per second)
   SPRING:1.6, DAMP:2.2,   // how the loose dots glide: soft spring, a little damping (smooth start and stop)
-  JOIN:.2,            // chance that a trip goes INTO a letter (to a dot of its own colour), rests there and comes back out
+  JOIN:.2,            // chance that a trip goes INTO a letter (to a grey dot), rests there and comes back out
   DOT:4.6,            // dot size: a bit bigger than the Figma 3.6 px so they read on a phone
   GAP:5.6             // distance between the dots of a letter (frame px): smaller = more dots
 };
@@ -159,18 +159,17 @@ makeSpots();
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function bez(a,c,b,s){const u=1-s;return [u*u*a[0]+2*u*s*c[0]+s*s*b[0],u*u*a[1]+2*u*s*c[1]+s*s*b[1]]}
 function ctrl(a,b){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,k=rnd(-.45,.45)*l;return [mx-dy/l*k,my+dx/l*k]}
-// a flying dot: hangs in a free spot -> flies into a letter dot of ITS OWN colour (merges with it) -> rests -> peels off again to another spot
+// a loose dot (always grey: only a sticker in the database gives a coloured dot): hangs in a free spot -> flies into a grey letter dot (merges with it) -> rests -> peels off again to another spot
 const CLK={t:0,last:0}; // own clock: never jumps (tab switch, slow frame)
 const drift=(d,now)=>{const dr=reduce?0:TODAY.DRIFT;return [Math.cos(now*d.w+d.ph)*dr,Math.sin(now*d.w*1.1+d.ph)*dr]};
-const sameCol=c=>{const o=[];LD.forEach((d,j)=>{if(d.c===c)o.push(j)});return o.length?o:LD.map((d,j)=>j)};
+const greyDots=()=>{const o=[];LD.forEach((d,j)=>{if(d.c==null)o.push(j)});return o.length?o:LD.map((d,j)=>j)};
 function wanderTarget(h){for(let k=0;k<30;k++){const a=Math.random()*6.283,d=rnd(...TODAY.WANDER),b=[h[0]+Math.cos(a)*d,h[1]+Math.sin(a)*d];
     const B=visBounds();if(b[0]<B.x0||b[0]>B.x1||b[1]<B.y0||b[1]>B.y1||inHex(b[0],b[1],12))continue;
     let ok=true;for(let t=.1;t<1&&ok;t+=.1){const q=[h[0]+(b[0]-h[0])*t,h[1]+(b[1]-h[1])*t];if(inHex(q[0],q[1],10))ok=false}
     if(ok)return b}return null}
 const ROUTE={SHARE:.35,W:.9,GREY:.3,COL:.65,LIFE:2.6};   // share of dots with a line, width (px), strength grey / colour, seconds a point of the line lives
-const randCol=()=>P.length&&Math.random()>=.45?Math.floor(Math.random()*P.length):null;
-let spotN=0;function newFlyer(){const c=randCol();const s=SPOTS[spotN++%Math.max(1,SPOTS.length)];
-  return {c,st:'free',p:[s[0],s[1]],v:[0,0],tgt:s,home:s,arr:-rnd(0,3),rest:rnd(...TODAY.REST),tr:[],ph:Math.random()*6.28,line:Math.random()<ROUTE.SHARE}}
+let spotN=0;function newFlyer(){const s=SPOTS[spotN++%Math.max(1,SPOTS.length)];
+  return {st:'free',p:[s[0],s[1]],v:[0,0],tgt:s,home:s,arr:-rnd(0,3),rest:rnd(...TODAY.REST),tr:[],ph:Math.random()*6.28,line:Math.random()<ROUTE.SHARE}}
 const FL=[];for(let k=0;k<SPOTS.length;k++)FL.push(newFlyer());
 try{document.fonts.load('700 100px "helvetica-lt-pro"').then(f=>{if(!f.length)return;   // the kit's Helvetica arrived: rebuild the A and W in it
   buildLetters();makeSpots();spotN=0;FL.forEach((f,k)=>FL[k]=newFlyer());ARR.splice(0).forEach(a=>{if(!a.done)commit(a.i)});layoutOrbs()})}catch(e){}
@@ -196,12 +195,12 @@ function stepFlyer(f,now){
     f.p=[f.p[0]+f.v[0]*dt,f.p[1]+f.v[1]*dt];
     if(f.arr==null&&Math.hypot(f.tgt[0]-f.p[0],f.tgt[1]-f.p[1])<A+3){f.arr=now;f.rest=rnd(...TODAY.REST)}
     if(f.arr!=null&&now-f.arr>f.rest){
-      if(Math.random()<TODAY.JOIN&&sp<6){const pool=sameCol(f.c),j=pool[Math.floor(Math.random()*pool.length)];   // some dots fly into the letters
+      if(Math.random()<TODAY.JOIN&&sp<6){const pool=greyDots(),j=pool[Math.floor(Math.random()*pool.length)];   // some dots fly into the letters
         f.a=f.p;f.b=[LD[j].x,LD[j].y];f.j=j;f.cp=ctrl(f.a,f.b);f.st='in';f.t0=now;f.dur=Math.max(3,Math.min(6.5,Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1])/50))}   // calm flight into the letter
       else{const nb=wanderTarget(f.tgt);if(nb){f.tgt=nb;f.home=nb}f.arr=null}}}
   else if(f.st==='in'){const s=Math.min(1,el/f.dur),e=smooth(s),dd=drift(LD[f.j],now);const q=bez(f.a,f.cp,f.b,e);f.p=[q[0]+dd[0]*e,q[1]+dd[1]*e];
     if(s>=1){f.st='rest';f.t0=now;f.dur=rnd(1.5,5)}}
-  else if(f.st==='rest'){const d=LD[f.j],dd=drift(d,now);f.p=[d.x+dd[0],d.y+dd[1]];f.c=d.c;   // sits exactly on (and hidden by) its letter dot
+  else if(f.st==='rest'){const d=LD[f.j],dd=drift(d,now);f.p=[d.x+dd[0],d.y+dd[1]];   // sits exactly on (and hidden by) its letter dot
     if(el>f.dur){const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];f.home=s;f.a=[d.x,d.y];f.b=s;f.cp=ctrl(f.a,f.b);f.st='out';f.t0=now;f.dur=Math.max(3,Math.min(6.5,Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1])/50))}}
   else if(f.st==='out'){const s=Math.min(1,el/f.dur),e=smooth(s),dd=drift(LD[f.j],now);const q=bez(f.a,f.cp,f.b,e);f.p=[q[0]+dd[0]*(1-e),q[1]+dd[1]*(1-e)];
     if(s>=1){f.st='free';f.tgt=f.b;f.home=f.b;f.v=[0,0];f.lt=now;f.arr=now;f.rest=rnd(...TODAY.REST)}}
@@ -227,16 +226,16 @@ function drawToday(t){
   for(const [a,b] of cubeLines){cx2.moveTo(X(CUBE[a][0]),Y(CUBE[a][1]));cx2.lineTo(X(CUBE[b][0]),Y(CUBE[b][1]))}
   cx2.stroke();
   // trails first, dots on top
-  for(const f of FL){stepFlyer(f,now);if(f.line)fadeLine(f.tr,f.c,now,1)}
+  for(const f of FL){stepFlyer(f,now);if(f.line)fadeLine(f.tr,null,now,1)}
   for(const a of ARR){if(!a.done){const s=Math.min(1,(now-a.t0)/a.dur),e=smooth(s),dd=drift(LD[a.j],now);const q=bez(a.a,a.cp,a.b,e);a.p=[q[0]+dd[0]*e,q[1]+dd[1]*e];a.tr.push([a.p[0],a.p[1],now]);
-      if(s>=1){a.done=true;a.end=now;const d=LD[a.j];d.c=a.i;d.pop=1;commit(a.i,true)}}
+      if(s>=1){a.done=true;a.end=now;commit(a.i,a.j)}}
     while(a.tr.length&&now-a.tr[0][2]>ROUTE.LIFE)a.tr.shift();
     fadeLine(a.tr,a.i,now,1.4)}   // a real new sticker always draws its line
   for(let k=ARR.length-1;k>=0;k--)if(ARR[k].done&&!ARR[k].tr.length)ARR.splice(k,1);
   // the letters
   for(const d of LD){d.pop*=.93;const dd=drift(d,now);dot(X(d.x+dd[0]),Y(d.y+dd[1]),r,col(d.c))}
   // flying dots and arriving stickers (same size as the letter dots)
-  for(const f of FL){if(f.st==='rest')continue;dot(X(f.p[0]),Y(f.p[1]),r,col(f.c))}
+  for(const f of FL){if(f.st==='rest')continue;dot(X(f.p[0]),Y(f.p[1]),r,GREY)}
   for(const a of ARR)if(!a.done)dot(X(a.p[0]),Y(a.p[1]),r,col(a.i))
 }
 function dropToday(i){ // a new sticker flies in from above the screen and colours a grey letter dot
@@ -244,17 +243,20 @@ function dropToday(i){ // a new sticker flies in from above the screen and colou
   const j=grey[Math.floor(Math.random()*grey.length)],b=[LD[j].x,LD[j].y],top=470-(T.H/(T.u*(T.k||1)))-20,a=[rnd(60,330),top];
   ARR.push({i,j,a,b,cp:ctrl(a,b),t0:CLK.t,dur:2.2,tr:[]});
 }
-// colour the letter dots to match the database counts (one letter dot per sticker, until the letters are full)
+// the coloured letter dots follow the database: one dot per sticker, in the sticker's colour. Dots that are already right
+// stay where they are; a removed sticker turns one dot of its colour grey again.
+// With more stickers than letter dots, the letters are full and show the same mix of colours as the database.
 function paintLetters(){
-  LD.forEach(d=>{d.c=null;d.pop=0});
-  const tot=total(),n=Math.min(LD.length,tot);if(!n)return;
-  const want=S.counts.map(c=>c/tot*n),take=want.map(Math.floor);
+  const tot=total(),n=Math.min(LD.length,tot);
+  const want=S.counts.map(c=>tot?c/tot*n:0),take=want.map(Math.floor);
   let left=n-take.reduce((a,b)=>a+b,0);
   want.map((w,i)=>[w-take[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){take[i]++;left--}});
-  const idx=LD.map((d,j)=>j).sort(()=>Math.random()-.5);let k=0;
-  take.forEach((t,i)=>{for(let q=0;q<t;q++)LD[idx[k++]].c=i});
+  const mix=a=>a.sort(()=>Math.random()-.5);
+  const have=P.map((_,i)=>mix(LD.filter(d=>d.c===i)));
+  have.forEach((dots,i)=>dots.slice(take[i]).forEach(d=>{d.c=null;d.pop=0}));   // too many of this colour
+  const grey=mix(LD.filter(d=>d.c==null));
+  have.forEach((dots,i)=>{for(let q=dots.length;q<take[i];q++){const d=grey.pop();d.c=i;d.pop=1}});   // too few
 }
-function colourGrey(i){const grey=LD.filter(d=>d.c==null);if(grey.length){const d=grey[Math.floor(Math.random()*grey.length)];d.c=i;d.pop=1}}
 function tick(t){if(S.page==='today'&&!document.hidden&&T.W)drawToday(t);requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 function countTo(el,from,to){
@@ -393,16 +395,27 @@ function renderTrack(isNew){
 function renderFeed(){renderTrack(false)}
 
 /* ---------- data ---------- */
-// a dot has landed on screen: count it, colour a letter dot (if the Today animation didn't already) and add it to the Live feed
-function commit(i,coloured){
+// a dot has landed on screen: count it, colour a letter dot (j = the one it flew to on Today) and add it to the Live feed
+function commit(i,j){
   if(!(S.counts[i]<S.db[i]))return; // never show more than the database has (e.g. a dot still falling after a reset)
-  S.counts[i]++;S.arrivals.push(Date.now());
-  if(!coloured)colourGrey(i);
-  S.feed.unshift({p:P[i],t:new Date()});S.feed=S.feed.slice(0,30);
+  const t=new Date();S.counts[i]++;S.arrivals.push({id:P[i].id,t:+t});
+  if(j!=null&&LD[j].c==null){LD[j].c=i;LD[j].pop=1}
+  paintLetters();
+  S.feed.unshift({p:P[i],t});S.feed=S.feed.slice(0,30);
   renderTrack(S.page==='live');
   renderToday(true);
   if(S.page==='who')layoutWho();
   header();
+}
+// n stickers of colour i were removed from the database: take them off the screen too
+function removeDots(i,n){
+  for(let k=0;k<n;k++){
+    const q=Q.lastIndexOf(i);if(q>=0)Q.splice(q,1);   // still waiting to fall: it never arrives
+    if(S.counts[i]<=S.db[i])continue;
+    S.counts[i]--;   // the newest one of this colour also leaves the Live list and 'in the last 10 min'
+    const f=S.feed.findIndex(f=>f.p.id===P[i].id);if(f>=0)S.feed.splice(f,1);
+    const a=S.arrivals.map(a=>a.id).lastIndexOf(P[i].id);if(a>=0)S.arrivals.splice(a,1);
+  }
 }
 // play the falling-dot animation of the current page for colour i (it calls commit when it lands)
 function addDot(i){
@@ -436,16 +449,13 @@ function apply(rows){
     P.length=0;rows.forEach(r=>P.push({id:r.id,n:r.category||nice(r.color)||'Unknown',one:ONE[String(r.color||'').trim().toLowerCase()],c:r.hex,ink:inkFor(r.hex)}));
     S.db=rows.map(r=>r.count||0);S.counts=S.db.slice();
     Q.length=0;ARR.length=0;S.feed=S.feed.filter(f=>P.some(p=>p.id===f.p.id));
-    FL.forEach(f=>f.c=randCol());
-    paintLetters();renderToday(true);renderTrack(false);if(S.page==='who')renderWho();header();
+    LD.forEach(d=>d.c=null);paintLetters();renderToday(true);renderTrack(false);if(S.page==='who')renderWho();header();
     return;
   }
-  let reset=false;
+  let removed=false;
   rows.forEach((r,i)=>{const n=r.count||0,d=n-S.db[i];S.db[i]=n;
-    if(d>0)queue(i,d);else if(d<0)reset=true});
-  if(reset){ // a count went down (e.g. the table was reset): jump straight to the database numbers
-    Q.length=0;S.counts=S.db.slice();paintLetters();renderToday(true);if(S.page==='who')layoutWho();header();
-  }
+    if(d>0)queue(i,d);else if(d<0){removed=true;removeDots(i,-d)}});
+  if(removed){paintLetters();renderToday(true);renderTrack(false);if(S.page==='who')layoutWho();header()}
 }
 
 let sb=null,reqSeq=0,doneSeq=0;
