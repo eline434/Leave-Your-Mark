@@ -275,8 +275,10 @@ function renderToday(instant){
 /* ---------- WHO ---------- */
 const stage=$('#stage');let W=null;
 const SUB={capsules:'Connection takes shape. From dot to data.',beams:'Light rises from the floor. Dots fall in.'};
-// columns: Figma had 4 columns 88 px apart (centres 63..327); spread any number of colours over the same width
-const COL=()=>{const n=Math.max(1,P.length),sp=352/n;return {sp,cx:P.map((p,i)=>19+sp*(i+.5)),f:Math.min(1.15,(sp-6)/82)}};
+// columns: with 5 colours the capsules are 63 px wide and 70 px apart (centres 55..335), 24 px from both edges;
+// another number of colours is spread over the same width
+const COL=()=>{const n=Math.max(1,P.length),sp=350/n;return {sp,cx:P.map((p,i)=>20+sp*(i+.5)),f:Math.min(1.15,(sp-6)/82)}};
+const CAP={gap:7,floor:722,perPct:10.62,max:450,top:200,min:104,ball:46};   // space between capsules, bottom, height per %, tallest, top of the tracks, shortest (room for the % and a name of 3 lines), falling dot
 function el(cls,css){const e=document.createElement('div');e.className=cls;if(css)e.style.cssText=css;stage.appendChild(e);return e}
 // map Figma frame coordinates (y 190..740) onto the stage
 function M(){const u=parseFloat(app.style.getPropertyValue('--u'))||1,r=stage.getBoundingClientRect(),ar=app.getBoundingClientRect();
@@ -296,10 +298,13 @@ function renderWho(){
     W.cols.push(c)});
   layoutWho();
 }
-// Figma: 38% = 400 px (capsule) / 330 px (beam). The biggest share never goes past that height,
-// and every capsule keeps a minimum height so its name stays readable when there are few dots.
-const maxRef=()=>Math.max(38,...P.map((p,i)=>share(i)));
-function capH(i){const MIN=120;return MIN+share(i)/maxRef()*(400-MIN)}
+// approved screen: 34% = 361 px; the tallest capsule is never higher than CAP.max.
+// A small group still gets a capsule tall enough for its percentage and its name; the number shows the real share.
+const maxRef=()=>Math.max(38,...P.map((p,i)=>share(i)));   // beams
+function capH(i){const mx=Math.max(1,...P.map((_,k)=>share(k)));return Math.max(CAP.min,share(i)*Math.min(CAP.perPct,CAP.max/mx))}
+// '&' goes to the next line together with the word after it, if the two fit on one line
+function keepAnd(name,t,room){fitCv.font=`${t.weight} ${t.size}px ${getComputedStyle(app).getPropertyValue('--sans')}`;
+  return name.replace(/&\s+(\S+)/g,(m,w)=>(fitCv.measureText('& '+w).width<=room?'&\u00a0':'& ')+w)}
 function beamH(i){return share(i)/maxRef()*330}
 /* text inside a capsule, measured from the approved screen (390 frame px, from the capsule's top-left corner):
    pct  26 px bold, top of the digits 21.5 px down, 5 px in
@@ -321,16 +326,17 @@ function fitSize(words,base,weight,room){const fam=getComputedStyle(app).getProp
   const w=Math.max(...words.map(t=>fitCv.measureText(t).width))/100;return Math.min(base,Math.floor(room/w*2)/2)}
 function px(e,x,y,w,h){e.style.left=x+'px';e.style.top=y+'px';if(w!=null)e.style.width=w+'px';if(h!=null)e.style.height=h+'px'}
 function layoutWho(){
-  if(!W||W.style!==S.style)return;const m=M(),u=m.u,sy=m.sy,{sp,cx,f}=COL(),cw=sp-6;
+  if(!W||W.style!==S.style)return;const m=M(),u=m.u,sy=m.sy,{sp,cx,f}=COL(),cw=sp-CAP.gap;
   const tp={...CAPTXT.pct,size:fitSize(P.map((_,k)=>pctText(k)),CAPTXT.pct.size,700,cw-10)},
     tn={...CAPTXT.nm,size:fitSize(P.flatMap(p=>p.n.split(/\s+/)),CAPTXT.nm.size,400,cw-2*CAPTXT.nm.left)};
   W.cols.forEach((c,i)=>{const pct=pctText(i),CXi=cx[i];
     if(S.style==='capsules'){
-      const top=720-capH(i);
-      px(c.cap,m.X(CXi-cw/2),m.Y(top),cw*u,(720-top)*sy);
-      const p=c.cap.firstChild,n=c.cap.lastChild;p.textContent=pct;placeText(p,tp,u);placeText(n,tn,u);n.style.width=(cw-2*CAPTXT.nm.left)*u+'px';
-      px(c.trk,m.X(CXi-1),m.Y(200),null,Math.max(0,(top-6-200)*sy));
-      c.dots.forEach((d,k)=>{const y=top-30-k*34;px(d,m.X(CXi-3),m.Y(y),6*u,6*u);d.style.opacity=y<205?0:(.55-k*.1).toFixed(2)});
+      const top=CAP.floor-capH(i);
+      px(c.cap,m.X(CXi-cw/2),m.Y(top),cw*u,(CAP.floor-top)*sy);
+      c.cap.style.borderRadius=`${cw*u/2}px ${cw*u/2}px ${15*u}px ${15*u}px`;   // round top, softly rounded bottom
+      const p=c.cap.firstChild,n=c.cap.lastChild;p.textContent=pct;n.textContent=keepAnd(P[i].n,tn,cw-2*CAPTXT.nm.left);placeText(p,tp,u);placeText(n,tn,u);n.style.width=(cw-2*CAPTXT.nm.left)*u+'px';
+      px(c.trk,m.X(CXi-1),m.Y(CAP.top),null,Math.max(0,(top-6-CAP.top)*sy));
+      c.dots.forEach((d,k)=>{const y=top-28-k*34;px(d,m.X(CXi-3),m.Y(y),6*u,6*u);d.style.opacity=y<205?0:(.55-k*.1).toFixed(2)});
     }else{
       const F=610,h=beamH(i),top=F-h,gw=sp,bw=sp*56/88;
       px(c.glow,m.X(CXi-gw/2),m.Y(top),gw*u,h*sy);px(c.core,m.X(CXi-bw/2),m.Y(top),bw*u,h*sy);
@@ -344,7 +350,7 @@ function dropWho(i){
   if(!W||!W.cols[i]){commit(i);return}const m=M(),u=m.u,c=W.cols[i],{sp,cx,f}=COL(),x=m.X(cx[i]);
   if(S.style==='capsules'){
     // falls and bounces on top of its capsule
-    const size=48*Math.min(1,f)*u,y1=m.Y(720-capH(i))-size/2;
+    const size=CAP.ball*u,y1=m.Y(CAP.floor-capH(i))-size/2;
     // bounces twice; on the 3rd touch it doesn't stop but drops straight down behind the capsule
     fall(stage,{x,y0:-60,y1,color:P[i].c,size,bounces:2,rest:.5,minV:0,through:true,
       onLand:()=>{c.cap.classList.remove('bulge');void c.cap.offsetWidth;c.cap.classList.add('bulge');commit(i)}});
@@ -442,7 +448,7 @@ const inkFor=hex=>{const h=hex.replace('#','');const [r,g,b]=[0,2,4].map(k=>pars
 const nice=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
 let lastSig='';
 function apply(rows){
-  rows=rows.filter(r=>r&&/^#[0-9a-f]{6}$/i.test(r.hex||''));
+  rows=rows.filter(r=>r&&/^#[0-9a-f]{6}$/i.test(r.hex||''));   // the columns on Who keep the order of the database (id)
   const sig=rows.map(r=>[r.id,r.hex,r.category,r.color].join('|')).join(';');
   if(sig!==lastSig){ // first load, or a colour/category was added or changed: rebuild everything
     lastSig=sig;
