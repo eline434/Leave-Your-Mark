@@ -8,13 +8,14 @@ const fmt=n=>n.toLocaleString('en-US');
 const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 
 // counts = what the screen shows (goes up when a falling dot lands), db = what the database says
-const S={counts:[],db:[],arrivals:[],feed:[],page:'today',style:'capsules',shown:0};
+// feed = the Live list: every sticker in the database, newest first
+const S={counts:[],db:[],feed:[],page:'today',style:'capsules',shown:0};
 
 const total=()=>S.counts.reduce((a,b)=>a+b,0);
 const share=i=>{const t=total();return t?S.counts[i]/t*100:0};
 const totem=()=>LD.length?Math.round(LD.filter(d=>d.c!=null).length/LD.length*100):0; // share of the letter dots that are coloured
-const pctText=i=>total()?Math.round(share(i))+'%':'–'; // no percentage before the first sticker
-const lastTen=()=>{const t=Date.now()-600000;S.arrivals=S.arrivals.filter(a=>a.t>t);return S.arrivals.length};
+const pctText=i=>Math.round(share(i))+'%'; // 0% before the first sticker
+const lastTen=()=>{const t=Date.now()-600000;return S.feed.filter(f=>f.t>t).length};
 
 /* ---------- header ---------- */
 function header(){
@@ -381,34 +382,56 @@ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.style=b.dat
   document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.style===S.style));if(S.page==='who')renderWho()});
 
 /* ---------- LIVE: the track ---------- */
-const tbox=$('#trackbox'),tdots=$('#tdots');
+const tbox=$('#trackbox'),tlist=$('#tlist'),tdots=$('#tdots');
 const empty=document.createElement('p');empty.className='tempty';empty.textContent='Waiting for the first dot…';tbox.appendChild(empty);
 let titems=[];
 function trackY(k){const u=T.u||parseFloat(app.style.getPropertyValue('--u'))||1;return k===0?85*u:(169+(k-1)*60)*u} // Figma: newest at y 260, the others every 60 px from y 344
 function titem(f,cls){const el=document.createElement('div');el.className=cls;el.style.setProperty('--c',f.p.c);
-  el.innerHTML='<i class="td"></i><div class="tt"><div class="tn"></div><div class="tm"></div></div>';el.querySelector('.tn').textContent=f.p.one||f.p.n;tbox.appendChild(el);return el}
+  el.innerHTML='<i class="td"></i><div class="tt"><div class="tn"></div><div class="tm"></div></div>';el.querySelector('.tn').textContent=f.p.one||f.p.n;tlist.appendChild(el);return el}
+const TRACK_MAX=200;   // the newest stickers in the list (scroll down for the older ones)
+function timeText(f,k){if(!f.t)return 'earlier';   // counted in dot_counts, but without a row (and a time) in dots
+  const d=new Date(f.t),day=d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' · ';
+  return (k===0&&Date.now()-f.t<120000?'just now · ':'')+day+hhmm(d)}
+function trackTimes(){titems.forEach((el,k)=>{if(S.feed[k])el.querySelector('.tm').textContent=timeText(S.feed[k],k)})}
 function renderTrack(isNew){
-  const list=S.feed.slice(0,9);
+  const list=S.feed.slice(0,TRACK_MAX);
   empty.hidden=list.length>0;
-  if(!list.length){titems.forEach(e=>e.remove());titems=[];tdots.innerHTML='';return}
+  if(!list.length){titems.forEach(e=>e.remove());titems=[];tdots.innerHTML='';tlist.style.height='';return}
   if(isNew){const el=titem(list[0],'titem drop');titems.unshift(el);setTimeout(()=>el.classList.remove('drop'),1000)}
   else{titems.forEach(e=>e.remove());titems=list.map(f=>titem(f,'titem'))}
-  while(titems.length>9)titems.pop().remove();
-  titems.forEach((el,k)=>{const f=list[k];el.classList.toggle('first',k===0);el.style.transform=`translateY(${trackY(k)}px)`;el.style.opacity=k===0?1:Math.max(.35,.95-k*.06);
-    el.querySelector('.tm').textContent=(k===0?'just now · ':'')+hhmm(f.t)});
+  while(titems.length>list.length)titems.pop().remove();
+  titems.forEach((el,k)=>{el.classList.toggle('first',k===0);el.style.transform=`translateY(${trackY(k)}px)`;el.style.opacity=k===0?1:Math.max(.5,.95-k*.06)});
+  trackTimes();
   const c=list[0].p.c,u=T.u||1;tdots.innerHTML=[0,1,2].map(k=>`<i style="--c:${c};top:${(15+k*22)*u}px;opacity:${(.25+k*.15).toFixed(2)}"></i>`).join('');
+  tlist.style.height=trackY(list.length-1)+(list.length>7?tbox.clientHeight*.25:40*u)+'px';   // room to scroll the last one above the fade
 }
 function renderFeed(){renderTrack(false)}
 
 /* ---------- data ---------- */
+// DOTS = every row of the database table dots (one per sticker, oldest first), EXTRA = stickers that were only counted in dot_counts
+const DOTS=[],EXTRA=[],seen=new Set();let dotsReady=false;
+// the Live list = the stickers in the database, without the ones that are still falling on the screen
+function updateFeed(){
+  if(!dotsReady)return;
+  const wait=P.map((_,i)=>S.db[i]-S.counts[i]),left=S.counts.slice(),feed=[];
+  for(let k=DOTS.length-1;k>=0;k--){const d=DOTS[k],i=P.findIndex(p=>p.color===d.color);if(i<0)continue;
+    if(wait[i]>0&&!seen.has(d.id)){wait[i]--;continue}
+    seen.add(d.id);left[i]--;feed.push({id:d.id,p:P[i],t:d.t})}
+  left.forEach((n,i)=>{const own=EXTRA.filter(e=>e.id===P[i].id);for(let k=0;k<n;k++)feed.push({id:'x'+i+'-'+(n-k),p:P[i],t:own[k]?own[k].t:0})});
+  feed.sort((a,b)=>b.t-a.t);   // same time: the order above stays (newest row first)
+  const key=f=>[f.id,f.p.c,f.p.n].join('|'),old=S.feed.map(key),now=feed.map(key);
+  S.feed=feed;$('#tLast').textContent=lastTen();
+  if(now.join()===old.join())trackTimes();
+  else renderTrack(S.page==='live'&&now.length===old.length+1&&now.slice(1).join()===old.join()&&titems.length===Math.min(old.length,TRACK_MAX));
+}
 // a dot has landed on screen: count it, colour a letter dot (j = the one it flew to on Today) and add it to the Live feed
 function commit(i,j){
   if(!(S.counts[i]<S.db[i]))return; // never show more than the database has (e.g. a dot still falling after a reset)
-  const t=new Date();S.counts[i]++;S.arrivals.push({id:P[i].id,t:+t});
+  S.counts[i]++;
+  if(DOTS.filter(d=>d.color===P[i].color).length<S.counts[i])EXTRA.unshift({id:P[i].id,t:Date.now()});
   if(j!=null&&LD[j].c==null){LD[j].c=i;LD[j].pop=1}
   paintLetters();
-  S.feed.unshift({p:P[i],t});S.feed=S.feed.slice(0,30);
-  renderTrack(S.page==='live');
+  updateFeed();
   renderToday(true);
   if(S.page==='who')layoutWho();
   header();
@@ -418,9 +441,7 @@ function removeDots(i,n){
   for(let k=0;k<n;k++){
     const q=Q.lastIndexOf(i);if(q>=0)Q.splice(q,1);   // still waiting to fall: it never arrives
     if(S.counts[i]<=S.db[i])continue;
-    S.counts[i]--;   // the newest one of this colour also leaves the Live list and 'in the last 10 min'
-    const f=S.feed.findIndex(f=>f.p.id===P[i].id);if(f>=0)S.feed.splice(f,1);
-    const a=S.arrivals.map(a=>a.id).lastIndexOf(P[i].id);if(a>=0)S.arrivals.splice(a,1);
+    S.counts[i]--;
   }
 }
 // play the falling-dot animation of the current page for colour i (it calls commit when it lands)
@@ -446,32 +467,50 @@ function nextDrop(){
 const ONE={purple:'Architect',yellow:'Designer',blue:'Engineer',green:'Lecturer',red:'Developer'};
 const inkFor=hex=>{const h=hex.replace('#','');const [r,g,b]=[0,2,4].map(k=>parseInt(h.substr(k,2),16)/255);return .2126*r+.7152*g+.0722*b>.5?'#0B0B0E':'#FAFAFA'};
 const nice=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
+const sticker=c=>String(c||'').trim().toLowerCase();   // the colour name that links dots to dot_counts
 let lastSig='';
 function apply(rows){
   rows=rows.filter(r=>r&&/^#[0-9a-f]{6}$/i.test(r.hex||''));   // the columns on Who keep the order of the database (id)
   const sig=rows.map(r=>[r.id,r.hex,r.category,r.color].join('|')).join(';');
   if(sig!==lastSig){ // first load, or a colour/category was added or changed: rebuild everything
     lastSig=sig;
-    P.length=0;rows.forEach(r=>P.push({id:r.id,n:r.category||nice(r.color)||'Unknown',one:ONE[String(r.color||'').trim().toLowerCase()],c:r.hex,ink:inkFor(r.hex)}));
+    P.length=0;rows.forEach(r=>P.push({id:r.id,color:sticker(r.color),n:r.category||nice(r.color)||'Unknown',one:ONE[sticker(r.color)],c:r.hex,ink:inkFor(r.hex)}));
     S.db=rows.map(r=>r.count||0);S.counts=S.db.slice();
-    Q.length=0;ARR.length=0;S.feed=S.feed.filter(f=>P.some(p=>p.id===f.p.id));
-    LD.forEach(d=>d.c=null);paintLetters();renderToday(true);renderTrack(false);if(S.page==='who')renderWho();header();
+    Q.length=0;ARR.length=0;
+    LD.forEach(d=>d.c=null);paintLetters();renderToday(true);if(S.page==='who')renderWho();header();
     return;
   }
   let removed=false;
   rows.forEach((r,i)=>{const n=r.count||0,d=n-S.db[i];S.db[i]=n;
     if(d>0)queue(i,d);else if(d<0){removed=true;removeDots(i,-d)}});
-  if(removed){paintLetters();renderToday(true);renderTrack(false);if(S.page==='who')layoutWho();header()}
+  if(removed){paintLetters();renderToday(true);if(S.page==='who')layoutWho();header()}
 }
 
-let sb=null,reqSeq=0,doneSeq=0;
+let sb=null,reqSeq=0,doneSeq=0,dotsBusy=null;
+// all stickers with their time: everything when the app opens, after that only the new ones.
+// If the number of rows doesn't match any more (stickers were removed), read everything again.
+async function dotsAfter(id){
+  const out=[];
+  for(;;){const {data,error}=await sb.from('dots').select('id,color,created_at').gt('id',id).order('id').limit(1000);if(error)throw error;
+    if(!data.length)return out;
+    data.forEach(d=>out.push({id:d.id,color:sticker(d.color),t:Date.parse(d.created_at)}));id=data[data.length-1].id}
+}
+function loadDots(){
+  return dotsBusy||(dotsBusy=(async()=>{
+    try{
+      DOTS.push(...await dotsAfter(DOTS.length?DOTS[DOTS.length-1].id:0));
+      const {count,error}=await sb.from('dots').select('id',{count:'exact',head:true});if(error)throw error;
+      if(count!==DOTS.length){const all=await dotsAfter(0);DOTS.length=0;all.forEach(d=>DOTS.push(d))}
+    }catch(e){console.warn('[dots] could not load',e)}
+    dotsReady=true;dotsBusy=null})());
+}
 async function load(){
   const seq=++reqSeq;
   try{
-    const {data,error}=await sb.from('dot_counts').select('id,color,hex,category,count').order('id');
+    const [{data,error}]=await Promise.all([sb.from('dot_counts').select('id,color,hex,category,count').order('id'),loadDots()]);
     if(error)throw error;
     if(seq<doneSeq)return; // an older answer that arrived late
-    doneSeq=seq;apply(data||[]);
+    doneSeq=seq;apply(data||[]);updateFeed();
   }catch(e){console.warn('[dot_counts] could not load',e);if(!P.length)empty.textContent='Can’t reach the database right now.'}
 }
 function connect(){
