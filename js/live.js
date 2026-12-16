@@ -9,7 +9,7 @@ export const empty=document.createElement('p');empty.className='tempty';empty.te
 export let titems=[];
 function trackY(k){const u=T.u||parseFloat(app.style.getPropertyValue('--u'))||1;return k===0?85*u:(169+(k-1)*60)*u} // Figma: newest at y 260, the others every 60 px from y 344
 function titem(f,cls){const el=document.createElement('div');el.className=cls;el.style.setProperty('--c',f.p.c);
-  el.innerHTML='<i class="td"></i><div class="tt"><div class="tn"></div><div class="tm"></div></div>';el.querySelector('.tn').textContent=f.p.one||f.p.n;tlist.appendChild(el);return el}
+  el.innerHTML='<i class="td"></i><div class="tt"><div class="tn"></div><div class="tm"></div></div>';el.querySelector('.tn').textContent=f.p.n;tlist.appendChild(el);return el}
 export const TRACK_MAX=200;   // the newest stickers in the list (scroll down for the older ones)
 function timeText(f,k){if(!f.t)return 'earlier';   // counted in dot_counts, but without a row (and a time) in dots
   const d=new Date(f.t),day=d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' · ';

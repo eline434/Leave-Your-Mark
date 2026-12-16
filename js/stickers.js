@@ -66,8 +66,6 @@ function nextDrop(){
   setTimeout(nextDrop,document.hidden?0:700);
 }
 
-// the name of one new dot on the Live page, per sticker colour (an unknown colour shows its category)
-const ONE={purple:'Architect',yellow:'Designer',blue:'Engineer',green:'Lecturer',red:'Developer'};
 const inkFor=hex=>{const h=hex.replace('#','');const [r,g,b]=[0,2,4].map(k=>parseInt(h.substr(k,2),16)/255);return .2126*r+.7152*g+.0722*b>.5?'#0B0B0E':'#FAFAFA'};
 const nice=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
 export const sticker=c=>String(c||'').trim().toLowerCase();   // the colour name that links dots to dot_counts
@@ -77,7 +75,7 @@ export function apply(rows){
   const sig=rows.map(r=>[r.id,r.hex,r.category,r.color].join('|')).join(';');
   if(sig!==lastSig){ // first load, or a colour/category was added or changed: rebuild everything
     lastSig=sig;
-    P.length=0;rows.forEach(r=>P.push({id:r.id,color:sticker(r.color),n:r.category||nice(r.color)||'Unknown',one:ONE[sticker(r.color)],c:r.hex,ink:inkFor(r.hex)}));
+    P.length=0;rows.forEach(r=>P.push({id:r.id,color:sticker(r.color),n:r.category||nice(r.color)||'Unknown',c:r.hex,ink:inkFor(r.hex)}));
     S.db=rows.map(r=>r.count||0);S.counts=S.db.slice();
     Q.length=0;ARR.length=0;
     LD.forEach(d=>d.c=null);paintLetters();renderToday(true);if(S.page==='who')renderWho();header();

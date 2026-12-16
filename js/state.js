@@ -1,7 +1,7 @@
 /* state.js: what the app knows right now. Every page reads from here; stickers.js and database.js fill it. */
 
 // P = the colours/categories, in the order of the database. Filled from the table dot_counts (see apply in stickers.js):
-// { id, color: 'purple', n: 'Architects', one: 'Architect', c: '#B661C2', ink: text colour on top of c }
+// { id, color: 'purple', n: 'Architects & interior architects', c: '#B661C2', ink: text colour on top of c }
 export const P=[];
 
 // counts = what the screen shows (goes up when a falling dot lands), db = what the database says

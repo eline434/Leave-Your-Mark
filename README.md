@@ -134,7 +134,6 @@ Don't change `count` by hand, because it follows the `dots` table automatically.
 | I want to change… | Go to |
 |---|---|
 | A colour, a category name or the order | `dot_counts` in Supabase, no code needed |
-| The name of one sticker on Live ("Architect") | `ONE` in `js/stickers.js` |
 | Texts on the pages and in the help sheet | `index.html` |
 | The line under "Who is here" | `SUB` in `js/who.js` |
 | Size and spacing of the capsules | `CAP` in `js/who.js` |
@@ -144,7 +143,7 @@ Don't change `count` by hand, because it follows the `dots` table automatically.
 | How many stickers Live shows (now 200) | `TRACK_MAX` in `js/live.js` |
 | Fonts, colours of the app, layout | `css/style.css` |
 
-**Adding a new colour:** add a row to `dot_counts` with `color`, `hex` (always `#` and 6 characters) and `category`. The app shows it by itself. Also add the name for Live to `ONE`, otherwise Live shows the category.
+**Adding a new colour:** add a row to `dot_counts` with `color`, `hex` (always `#` and 6 characters) and `category`. The app shows it by itself.
 
 ## Working together
 
